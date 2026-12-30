@@ -258,6 +258,7 @@ export function App() {
       <Header
         query={String(state.q)}
         sidebarOpen={!sidebarCollapsed && selectedVideo === null}
+        showSidebarToggle={selectedVideo === null}
         videos={videos}
         settings={settings}
         onOpenSettings={() => setSettingsOpen(true)}

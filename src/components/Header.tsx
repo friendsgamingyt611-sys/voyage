@@ -5,6 +5,7 @@ import { describeActiveBackend, type VoyageSettings } from '../settings';
 interface HeaderProps {
   query: string;
   sidebarOpen: boolean;
+  showSidebarToggle?: boolean;
   videos?: VideoItem[];
   settings: VoyageSettings;
   onOpenSettings: () => void;
@@ -54,6 +55,7 @@ function removeRecentSearch(q: string): string[] {
 export function Header({
   query,
   sidebarOpen,
+  showSidebarToggle = true,
   videos = [],
   settings,
   onOpenSettings,
@@ -155,29 +157,31 @@ export function Header({
   return (
     <header className={`top-header ${scrolled ? 'scrolled' : ''}`}>
       <div className="header-left">
-        <button
-          type="button"
-          className="sidebar-toggle-btn"
-          onClick={onToggleSidebar}
-          aria-expanded={sidebarOpen}
-          aria-label={sidebarOpen ? 'Collapse sidebar' : 'Expand sidebar'}
-          title={sidebarOpen ? 'Collapse sidebar' : 'Expand sidebar'}
-        >
-          <svg
-            width="18"
-            height="18"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="2.4"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            aria-hidden="true"
-            className={`sidebar-chevron ${sidebarOpen ? '' : 'rotated'}`}
+        {showSidebarToggle && (
+          <button
+            type="button"
+            className="sidebar-toggle-btn"
+            onClick={onToggleSidebar}
+            aria-expanded={sidebarOpen}
+            aria-label={sidebarOpen ? 'Collapse sidebar' : 'Expand sidebar'}
+            title={sidebarOpen ? 'Collapse sidebar' : 'Expand sidebar'}
           >
-            <path d="M15 18l-6-6 6-6" />
-          </svg>
-        </button>
+            <svg
+              width="18"
+              height="18"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2.4"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              aria-hidden="true"
+              className={`sidebar-chevron ${sidebarOpen ? '' : 'rotated'}`}
+            >
+              <path d="M15 18l-6-6 6-6" />
+            </svg>
+          </button>
+        )}
         <button type="button" className="brand-btn" onClick={onGoHome}>
           Voyage
         </button>
@@ -307,7 +311,7 @@ export function Header({
         <button
           type="button"
           className="theme-btn"
-          style={{ width: 34, padding: 0, justifyContent: 'center' }}
+          style={{ width: 'var(--icon-btn-size)', padding: 0, justifyContent: 'center' }}
           onClick={onOpenSettings}
           aria-label="Open settings"
           title="Settings"
