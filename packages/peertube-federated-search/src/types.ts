@@ -1,7 +1,7 @@
 /**
  * Sort orders supported across federated PeerTube search providers.
  */
-export type SortOption = 'relevance' | 'trending' | 'newest' | 'views' | 'likes';
+export type SortOption = 'relevance' | 'trending' | 'newest' | 'oldest' | 'views' | 'likes';
 
 /**
  * Duration bucket filter mapped to server-side `durationMin` / `durationMax`

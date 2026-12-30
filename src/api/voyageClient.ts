@@ -33,11 +33,19 @@ const videoDetailsCache = createLocalStorageLruCache<VideoDetailsPatch>({
   maxEntries: 200,
 });
 
-const searchMemoryCache = new Map<string, { data: SearchPage; at: number }>();
+const SEARCH_CACHE_TTL_MS = 60_000;
+
+interface CacheEntry {
+  data: SearchPage;
+  at: number;
+  fingerprint?: string;
+}
+
+const searchMemoryCache = new Map<string, CacheEntry>();
 
 const clientCacheAdapter = {
   get: (key: string) => searchMemoryCache.get(key) ?? null,
-  set: (key: string, value: { data: SearchPage; at: number }) => {
+  set: (key: string, value: CacheEntry) => {
     searchMemoryCache.set(key, value);
   },
   delete: (key: string) => {
@@ -45,14 +53,39 @@ const clientCacheAdapter = {
   },
 };
 
-function settingsSignature(s: VoyageSettings): string {
-  return JSON.stringify([
-    s.backend,
-    s.useDirectFederationBrowse,
-    s.adapterSearchMode,
-    s.customEndpointUrl.trim(),
-    s.federationInstances,
-  ]);
+export function settingsSignature(s: VoyageSettings): string {
+  return JSON.stringify({
+    backend: s.backend,
+    directFed: s.useDirectFederationBrowse,
+    searchMode: s.adapterSearchMode,
+    customUrl: s.customEndpointUrl.trim().replace(/\/+$/, '').toLowerCase(),
+    instances: [...s.federationInstances].map((h) => h.trim().toLowerCase()).sort(),
+  });
+}
+
+function buildStrictSearchFingerprint(
+  settings: VoyageSettings,
+  providerId: string,
+  query: SearchQuery,
+  extraKey?: string,
+): string {
+  return JSON.stringify({
+    settings: settingsSignature(settings),
+    provider: providerId,
+    q: (query.q ?? '').trim(),
+    sort: query.sort ?? '',
+    category: query.category ?? '',
+    language: query.language ?? '',
+    subtitleLanguage: query.subtitleLanguage ?? '',
+    instance: (query.instance ?? '').trim().toLowerCase(),
+    duration: query.duration ?? '',
+    date: query.date ?? '',
+    includeLive: Boolean(query.includeLive ?? true),
+    includeNsfw: Boolean(query.includeNsfw ?? false),
+    page: query.page ?? 1,
+    size: query.size ?? 24,
+    extra: extraKey ?? '',
+  });
 }
 
 let cachedSig = '';
@@ -126,7 +159,39 @@ export async function searchVideos(
   options?: { cacheKey?: string; bypassCache?: boolean },
 ): Promise<SearchPage> {
   const client = getVoyageClient(settings);
-  return client.search(query, options);
+  const providerId = client.resolveProvider({ q: query.q }).id;
+  const fingerprint = buildStrictSearchFingerprint(
+    settings,
+    providerId,
+    query,
+    options?.cacheKey,
+  );
+
+  // Strict retrieval check: only serve a cached page when backend settings,
+  // provider, every filter/sort param, page, and size match identically.
+  if (!options?.bypassCache) {
+    const cached = searchMemoryCache.get(fingerprint);
+    if (
+      cached &&
+      cached.fingerprint === fingerprint &&
+      Date.now() - cached.at < SEARCH_CACHE_TTL_MS
+    ) {
+      return cached.data;
+    }
+  }
+
+  const page = await client.search(query, {
+    cacheKey: fingerprint,
+    bypassCache: true,
+  });
+
+  searchMemoryCache.set(fingerprint, {
+    data: page,
+    at: Date.now(),
+    fingerprint,
+  });
+
+  return page;
 }
 
 export function clearSearchCache(): void {

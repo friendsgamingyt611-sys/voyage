@@ -27,7 +27,7 @@ export interface SepiaSearchProviderOptions extends AdapterRuntimeOptions {
 }
 
 export const SEPIA_CAPABILITIES: ProviderCapabilities = {
-  supportedSorts: ['relevance', 'trending', 'newest', 'views', 'likes'],
+  supportedSorts: ['relevance', 'trending', 'newest', 'oldest', 'views', 'likes'],
   supportsEmptyBrowse: true,
   supportsCategoryFilter: true,
   supportsLanguageFilter: true,

@@ -5,8 +5,10 @@ interface SidebarProps {
   collapsed: boolean;
   activeCat: string;
   activeFeed: string;
+  hasQuery: boolean;
   onHome: () => void;
   onLatest: () => void;
+  onAllVideos: () => void;
   onSelectCategory: (cat: string) => void;
 }
 
@@ -18,14 +20,17 @@ export function Sidebar({
   collapsed,
   activeCat,
   activeFeed,
+  hasQuery,
   onHome,
   onLatest,
+  onAllVideos,
   onSelectCategory,
 }: SidebarProps) {
   const [showMore, setShowMore] = useState(false);
 
-  const isHome = !activeCat && activeFeed !== 'latest';
-  const isLatest = !activeCat && activeFeed === 'latest';
+  const isHome = !hasQuery && !activeCat && activeFeed !== 'latest' && activeFeed !== 'all';
+  const isLatest = !hasQuery && !activeCat && activeFeed === 'latest';
+  const isAll = !hasQuery && !activeCat && activeFeed === 'all';
 
   return (
     <aside className={`sidebar ${collapsed ? 'collapsed' : ''}`} inert={collapsed}>
@@ -45,6 +50,14 @@ export function Sidebar({
         Latest
       </button>
 
+      <button
+        type="button"
+        className={`nav-item ${isAll ? 'active' : ''}`}
+        onClick={onAllVideos}
+      >
+        All Videos
+      </button>
+
       <hr style={{ border: 0, borderTop: '1px solid var(--border)', margin: '6px 0' }} />
 
       <div className="sidebar-section-label">Categories</div>
@@ -53,7 +66,7 @@ export function Sidebar({
         <button
           key={cat}
           type="button"
-          className={`nav-item ${activeCat === cat ? 'active' : ''}`}
+          className={`nav-item ${!hasQuery && activeCat === cat ? 'active' : ''}`}
           onClick={() => onSelectCategory(cat)}
         >
           {cat}
@@ -65,7 +78,7 @@ export function Sidebar({
           <button
             key={cat}
             type="button"
-            className={`nav-item ${activeCat === cat ? 'active' : ''}`}
+            className={`nav-item ${!hasQuery && activeCat === cat ? 'active' : ''}`}
             onClick={() => onSelectCategory(cat)}
           >
             {cat}

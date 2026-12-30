@@ -226,9 +226,13 @@ export function Header({
               value={draft}
               onFocus={() => setFocused(true)}
               onChange={(e) => {
-                setDraft(e.target.value);
+                const next = e.target.value;
+                setDraft(next);
                 setFocused(true);
                 setActiveIndex(-1);
+                if (next === '' && query !== '') {
+                  onSearch('');
+                }
               }}
               onKeyDown={(e) => {
                 if (!focused || suggestions.length === 0) return;

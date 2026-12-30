@@ -1,5 +1,5 @@
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
-import type { ProviderCapabilities } from 'peertube-federated-search';
+import type { ProviderCapabilities, SortOption } from 'peertube-federated-search';
 import {
   CATEGORIES,
   LANGUAGE_CODES,
@@ -16,6 +16,8 @@ interface FilterPanelProps {
   chips: { key: FilterKey; label: string }[];
   loadedInstances: string[];
   capabilities: ProviderCapabilities;
+  pageSort: ClientSortOption | '';
+  onPageSortChange: (sort: ClientSortOption | '') => void;
   onUpdate: (patch: Partial<FilterState>, replace?: boolean) => void;
   onClear: (key: FilterKey) => void;
   onReset: () => void;
@@ -42,7 +44,7 @@ function saveRecentInstance(inst: string): void {
   }
 }
 
-const SORT_OPTIONS: Array<{ value: ClientSortOption; label: string }> = [
+const SORT_OPTIONS: Array<{ value: SortOption; label: string }> = [
   { value: 'relevance', label: 'Relevance' },
   { value: 'trending', label: 'Trending' },
   { value: 'newest', label: 'Newest' },
@@ -51,12 +53,23 @@ const SORT_OPTIONS: Array<{ value: ClientSortOption; label: string }> = [
   { value: 'likes', label: 'Most liked' },
 ];
 
+const PAGE_SORT_OPTIONS: Array<{ value: ClientSortOption | ''; label: string }> = [
+  { value: '', label: 'Page sort: Default' },
+  { value: 'trending', label: 'Page sort: Trending' },
+  { value: 'newest', label: 'Page sort: Newest' },
+  { value: 'oldest', label: 'Page sort: Oldest' },
+  { value: 'views', label: 'Page sort: Most viewed' },
+  { value: 'likes', label: 'Page sort: Most liked' },
+];
+
 export function FilterPanel({
   state,
   activeCount,
   chips,
   loadedInstances,
   capabilities,
+  pageSort,
+  onPageSortChange,
   onUpdate,
   onClear,
   onReset,
@@ -155,6 +168,20 @@ export function FilterPanel({
             </button>
           </div>
         )}
+
+        <select
+          className={`page-sort-select ${pageSort ? 'has-active' : ''}`}
+          value={pageSort}
+          onChange={(e) => onPageSortChange(e.target.value as ClientSortOption | '')}
+          aria-label="Sort videos on current page"
+          title="Sort only the videos currently loaded on this page"
+        >
+          {PAGE_SORT_OPTIONS.map((opt) => (
+            <option key={opt.value || 'default'} value={opt.value}>
+              {opt.label}
+            </option>
+          ))}
+        </select>
       </div>
 
       {open && (
@@ -166,16 +193,12 @@ export function FilterPanel({
           aria-label="Search filters"
         >
           <div className="filter-group">
-            <span className="filter-label">
-              Sort
-              <small className="client-hint">Sorts loaded results</small>
-            </span>
+            <span className="filter-label">Sort</span>
             <div className="sort-pills" role="radiogroup" aria-label="Sort order">
               {SORT_OPTIONS.map((opt) => {
                 const disabled =
-                  opt.value === 'relevance'
-                    ? !state.q
-                    : opt.value !== 'oldest' && !capabilities.supportedSorts.includes(opt.value);
+                  !capabilities.supportedSorts.includes(opt.value) ||
+                  (opt.value === 'relevance' && !state.q);
                 const selected = currentSort === opt.value;
                 return (
                   <button

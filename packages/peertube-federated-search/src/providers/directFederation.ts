@@ -30,7 +30,7 @@ export interface DirectFederationProviderOptions extends AdapterRuntimeOptions {
 }
 
 export const DIRECT_FEDERATION_CAPABILITIES: ProviderCapabilities = {
-  supportedSorts: ['trending', 'newest', 'views', 'likes'],
+  supportedSorts: ['trending', 'newest', 'oldest', 'views', 'likes'],
   supportsEmptyBrowse: true,
   supportsCategoryFilter: true,
   supportsLanguageFilter: true,
@@ -52,6 +52,8 @@ function mergeAndSort(
 
   if (sort === 'newest') {
     deduped.sort((a, b) => Date.parse(b.publishedAt) - Date.parse(a.publishedAt));
+  } else if (sort === 'oldest') {
+    deduped.sort((a, b) => Date.parse(a.publishedAt) - Date.parse(b.publishedAt));
   } else if (sort === 'views') {
     deduped.sort((a, b) => b.views - a.views);
   } else if (sort === 'likes') {

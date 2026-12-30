@@ -192,6 +192,8 @@ export function mapSortToPeerTube(sort: SortOption | undefined, hasQuery: boolea
       return hasQuery ? '-match' : '-trending';
     case 'newest':
       return '-publishedAt';
+    case 'oldest':
+      return 'publishedAt';
     case 'views':
       return '-views';
     case 'likes':

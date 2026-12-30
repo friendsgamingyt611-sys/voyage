@@ -40,7 +40,7 @@ export interface FilterableVideo {
   comments?: number | null;
 }
 
-export type ClientSortOption = SortOption | 'oldest';
+export type ClientSortOption = SortOption;
 
 type Val = string | boolean;
 export type FilterKey =
@@ -143,8 +143,13 @@ export function serializeFilters(s: FilterState): URLSearchParams {
 }
 
 /* ---------- Adapter query + cache key ---------- */
-export const effectiveSort = (s: FilterState): ClientSortOption =>
-  ((s.sort as string) || (s.q ? 'relevance' : s.feed === 'latest' ? 'newest' : 'trending')) as ClientSortOption;
+export const effectiveSort = (s: FilterState): SortOption =>
+  ((s.sort as string) ||
+    (s.q
+      ? 'relevance'
+      : s.feed === 'latest' || s.feed === 'all'
+        ? 'newest'
+        : 'trending')) as SortOption;
 
 export function toSearchQuery(s: FilterState): SearchQuery {
   const q = String(s.q).trim();
@@ -154,15 +159,10 @@ export function toSearchQuery(s: FilterState): SearchQuery {
   const inst = String(s.inst).trim();
   const dur = String(s.dur).trim() as DurationBucket | '';
   const date = String(s.date).trim() as DateWindow | '';
-  const feedSort: SortOption = q
-    ? 'relevance'
-    : s.feed === 'latest'
-      ? 'newest'
-      : 'trending';
 
   return {
     q: q || undefined,
-    sort: feedSort,
+    sort: effectiveSort(s),
     category: cat || undefined,
     language: lang || undefined,
     subtitleLanguage: sub || undefined,
@@ -174,11 +174,11 @@ export function toSearchQuery(s: FilterState): SearchQuery {
   };
 }
 
-/** Normalised server-query cache key used as the React fetch dependency.
- *  Excludes client-only `sort` so changing Sort reorders the loaded page without refetching. */
+/** Normalised server-query cache key used as the React fetch dependency. */
 export function cacheKey(s: FilterState): string {
   const q = toSearchQuery(s);
   const parts: Array<[string, string]> = [
+    ['feed', String(s.feed ?? '')],
     ['q', q.q ?? ''],
     ['sort', q.sort ?? ''],
     ['category', q.category ?? ''],

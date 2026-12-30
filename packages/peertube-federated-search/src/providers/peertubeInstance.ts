@@ -25,7 +25,7 @@ export interface PeerTubeInstanceProviderOptions extends AdapterRuntimeOptions {
 }
 
 export const PEERTUBE_INSTANCE_CAPABILITIES: ProviderCapabilities = {
-  supportedSorts: ['relevance', 'trending', 'newest', 'views', 'likes'],
+  supportedSorts: ['relevance', 'trending', 'newest', 'oldest', 'views', 'likes'],
   supportsEmptyBrowse: true,
   supportsCategoryFilter: true,
   supportsLanguageFilter: true,

@@ -14,7 +14,12 @@ import { VideoCard } from './components/VideoCard';
 import { WatchView } from './components/WatchView';
 import { FilterPanel } from './components/FilterPanel';
 import { SettingsPage } from './components/SettingsPage';
-import { applyClientFilters, applyClientSort, useFilters } from './filters';
+import {
+  applyClientFilters,
+  applyClientSort,
+  useFilters,
+  type ClientSortOption,
+} from './filters';
 import { loadSettings, saveSettings, type VoyageSettings } from './settings';
 import { useTheme } from './theme';
 
@@ -41,6 +46,7 @@ export function App() {
     kind: 'exact' | 'nearest';
     text: string;
   } | null>(null);
+  const [pageSort, setPageSort] = useState<ClientSortOption | ''>('');
   const [batchInput, setBatchInput] = useState(String(PAGE_SIZE));
   const [perRowInput, setPerRowInput] = useState('4');
   const [appliedPerRow, setAppliedPerRow] = useState(4);
@@ -88,6 +94,7 @@ export function App() {
     setError(null);
     setWarnings([]);
     setMatchNotice(null);
+    setPageSort('');
     setClearedByUser(false);
 
     const rawQuery = (searchQuery.q ?? '').trim();
@@ -222,8 +229,8 @@ export function App() {
     () =>
       matchNotice?.kind === 'exact'
         ? videos
-        : applyClientSort(applyClientFilters(videos, state), String(state.sort)),
-    [videos, state, matchNotice],
+        : applyClientSort(applyClientFilters(videos, state), pageSort),
+    [videos, state, matchNotice, pageSort],
   );
 
   const loadedInstances = useMemo(
@@ -272,6 +279,7 @@ export function App() {
           const nextRow = Number.isNaN(rawRow) || rawRow < 1 ? 4 : Math.min(8, rawRow);
           setPerRowInput(String(nextRow));
           setAppliedPerRow(nextRow);
+          clearSearchCache();
           setRefreshNonce((n) => n + 1);
         }}
         onToggleSidebar={() => setSidebarCollapsed((c) => !c)}
@@ -282,14 +290,19 @@ export function App() {
           collapsed={sidebarCollapsed || selectedVideo !== null}
           activeCat={String(state.cat)}
           activeFeed={String(state.feed)}
+          hasQuery={Boolean(String(state.q).trim())}
           onHome={handleGoHome}
           onLatest={() => {
             setSelectedVideo(null);
-            update({ feed: 'latest', cat: '', sort: '' });
+            update({ q: '', feed: 'latest', cat: '', sort: '' });
+          }}
+          onAllVideos={() => {
+            setSelectedVideo(null);
+            update({ q: '', feed: 'all', cat: '', sort: '', lang: '' });
           }}
           onSelectCategory={(cat) => {
             setSelectedVideo(null);
-            update({ cat, feed: '', sort: '' });
+            update({ q: '', cat, feed: '', sort: '' });
           }}
         />
 
@@ -363,6 +376,8 @@ export function App() {
                 chips={chips}
                 loadedInstances={loadedInstances}
                 capabilities={capabilities}
+                pageSort={pageSort}
+                onPageSortChange={setPageSort}
                 onUpdate={update}
                 onClear={clear}
                 onReset={reset}
