@@ -73,6 +73,7 @@ export function Header({
   const [focused, setFocused] = useState(false);
   const [activeIndex, setActiveIndex] = useState(-1);
   const [recentList, setRecentList] = useState<string[]>(() => readRecentSearches());
+  const [refreshSpin, setRefreshSpin] = useState(0);
   const wrapRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -188,13 +189,32 @@ export function Header({
         <form className="search-form" onSubmit={handleSubmit}>
           <button
             type="button"
-            className="theme-btn"
-            style={{ height: 40, flexShrink: 0 }}
-            onClick={onRefresh}
+            className="refresh-btn"
+            onClick={() => {
+              setRefreshSpin((n) => n + 1);
+              onRefresh();
+            }}
             aria-label="Refresh feed"
             title="Refresh feed"
           >
-            ↻
+            <svg
+              key={refreshSpin}
+              className={refreshSpin > 0 ? 'is-spinning' : undefined}
+              width="16"
+              height="16"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2.8"
+              strokeLinecap="butt"
+              strokeLinejoin="miter"
+              aria-hidden="true"
+            >
+              <path d="M5.5 10.5A7 7 0 0 1 17.6 7.4" />
+              <path d="M18.2 4.6l-.5 3.4-3.4-.5" />
+              <path d="M18.5 13.5A7 7 0 0 1 6.4 16.6" />
+              <path d="M5.8 19.4l.5-3.4 3.4.5" />
+            </svg>
           </button>
           <div className="search-pill">
             <input
@@ -290,9 +310,24 @@ export function Header({
         <ThemeControls />
         <span className="made-with" title={backendMeta.attribution}>
           {settings.backend === 'adapter' ? (
-            <>FOSS · {backendMeta.label}</>
+            backendMeta.label === 'Sepia Search' ? (
+              <>
+                Powered by{' '}
+                <a
+                  href="https://sepiasearch.org"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="sepia-brand"
+                >
+                  <span className="sepia-word">Sepia</span>{' '}
+                  <span className="search-word">Search</span>
+                </a>
+              </>
+            ) : (
+              `Powered by ${backendMeta.label}`
+            )
           ) : (
-            <>Legacy · PeerSeek</>
+            'Powered by PeerSeek'
           )}
         </span>
       </div>
