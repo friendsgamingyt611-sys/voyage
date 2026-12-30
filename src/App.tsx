@@ -13,8 +13,10 @@ import { Sidebar } from './components/Sidebar';
 import { VideoCard } from './components/VideoCard';
 import { WatchView } from './components/WatchView';
 import { FilterPanel } from './components/FilterPanel';
+import { SettingsPage } from './components/SettingsPage';
 import { applyClientFilters, useFilters } from './filters';
 import { loadSettings, saveSettings, type VoyageSettings } from './settings';
+import { useTheme } from './theme';
 
 const PAGE_SIZE = 24;
 
@@ -30,7 +32,9 @@ export function App() {
     searchQuery,
   } = useFilters();
 
+  const { mode, setMode, themeId, setThemeId } = useTheme();
   const [settings, setSettings] = useState<VoyageSettings>(() => loadSettings());
+  const [settingsOpen, setSettingsOpen] = useState(false);
   const [videos, setVideos] = useState<VideoItem[]>([]);
   const [warnings, setWarnings] = useState<string[]>([]);
   const [matchNotice, setMatchNotice] = useState<{
@@ -235,6 +239,20 @@ export function App() {
     reset();
   };
 
+  if (settingsOpen) {
+    return (
+      <SettingsPage
+        settings={settings}
+        onChangeSettings={handleUpdateSettings}
+        mode={mode}
+        onChangeMode={setMode}
+        themeId={themeId}
+        onChangeThemeId={setThemeId}
+        onBack={() => setSettingsOpen(false)}
+      />
+    );
+  }
+
   return (
     <div className="app-shell">
       <Header
@@ -242,7 +260,7 @@ export function App() {
         sidebarOpen={!sidebarCollapsed && selectedVideo === null}
         videos={videos}
         settings={settings}
-        onUpdateSettings={handleUpdateSettings}
+        onOpenSettings={() => setSettingsOpen(true)}
         onSearch={handleSearch}
         onGoHome={handleGoHome}
         onRefresh={() => {
