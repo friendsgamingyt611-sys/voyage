@@ -1,0 +1,34 @@
+{
+  "name": "peertube-federated-search",
+  "version": "0.1.0",
+  "description": "Zero-dependency, framework-agnostic federated search and metadata enrichment adapter for PeerTube, Sepia Search, and direct instance feeds.",
+  "license": "AGPL-3.0-or-later",
+  "type": "module",
+  "main": "./src/index.ts",
+  "types": "./src/index.ts",
+  "exports": {
+    ".": "./src/index.ts",
+    "./sepia": "./src/providers/sepiaSearch.ts",
+    "./instance": "./src/providers/peertubeInstance.ts",
+    "./federation": "./src/providers/directFederation.ts",
+    "./enrich": "./src/enrich.ts",
+    "./peerseek": "./src/providers/peerseek.ts"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json"
+  },
+  "files": [
+    "src",
+    "dist",
+    "README.md",
+    "LICENSE"
+  ],
+  "keywords": [
+    "peertube",
+    "sepiasearch",
+    "fediverse",
+    "search",
+    "federated",
+    "adapter"
+  ]
+}

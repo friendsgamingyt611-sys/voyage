@@ -1,0 +1,301 @@
+import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
+import type { VideoItem } from '../api/voyageClient';
+import { describeActiveBackend, type VoyageSettings } from '../settings';
+import { SettingsPanel } from './SettingsPanel';
+import { ThemeControls } from './ThemeControls';
+
+interface HeaderProps {
+  query: string;
+  sidebarOpen: boolean;
+  videos?: VideoItem[];
+  settings: VoyageSettings;
+  onUpdateSettings: (next: VoyageSettings) => void;
+  onSearch: (q: string) => void;
+  onGoHome: () => void;
+  onRefresh: () => void;
+  onToggleSidebar: () => void;
+}
+
+interface Suggestion {
+  value: string;
+  source: 'Recent' | 'Tag' | 'Channel';
+}
+
+const RECENT_SEARCHES_KEY = 'voyage:v1:recent-searches';
+
+function readRecentSearches(): string[] {
+  try {
+    const raw = localStorage.getItem(RECENT_SEARCHES_KEY);
+    return raw ? (JSON.parse(raw) as string[]) : [];
+  } catch {
+    return [];
+  }
+}
+
+function saveRecentSearch(q: string): void {
+  const clean = q.trim();
+  if (!clean) return;
+  try {
+    const next = [clean, ...readRecentSearches().filter((x) => x !== clean)].slice(0, 10);
+    localStorage.setItem(RECENT_SEARCHES_KEY, JSON.stringify(next));
+  } catch {
+    // Ignore storage errors
+  }
+}
+
+function removeRecentSearch(q: string): string[] {
+  const next = readRecentSearches().filter((x) => x !== q);
+  try {
+    localStorage.setItem(RECENT_SEARCHES_KEY, JSON.stringify(next));
+  } catch {
+    // Ignore storage errors
+  }
+  return next;
+}
+
+export function Header({
+  query,
+  sidebarOpen,
+  videos = [],
+  settings,
+  onUpdateSettings,
+  onSearch,
+  onGoHome,
+  onRefresh,
+  onToggleSidebar,
+}: HeaderProps) {
+  const backendMeta = useMemo(
+    () => describeActiveBackend(settings, query.trim().length > 0),
+    [settings, query],
+  );
+  const [draft, setDraft] = useState(query);
+  const [scrolled, setScrolled] = useState(false);
+  const [focused, setFocused] = useState(false);
+  const [activeIndex, setActiveIndex] = useState(-1);
+  const [recentList, setRecentList] = useState<string[]>(() => readRecentSearches());
+  const wrapRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    setDraft(query);
+  }, [query]);
+
+  useEffect(() => {
+    const onScroll = () => setScrolled(window.scrollY > 4);
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => window.removeEventListener('scroll', onScroll);
+  }, []);
+
+  useEffect(() => {
+    const onPointerDown = (e: MouseEvent) => {
+      if (!wrapRef.current?.contains(e.target as Node)) {
+        setFocused(false);
+      }
+    };
+    document.addEventListener('mousedown', onPointerDown);
+    return () => document.removeEventListener('mousedown', onPointerDown);
+  }, []);
+
+  const suggestions = useMemo<Suggestion[]>(() => {
+    const needle = draft.trim().toLowerCase();
+    const out: Suggestion[] = [];
+    const seen = new Set<string>();
+
+    for (const r of recentList) {
+      if (!needle || r.toLowerCase().includes(needle)) {
+        const key = r.toLowerCase();
+        if (!seen.has(key)) {
+          seen.add(key);
+          out.push({ value: r, source: 'Recent' });
+        }
+      }
+    }
+
+    if (needle) {
+      for (const v of videos) {
+        for (const tag of v.tags ?? []) {
+          const key = tag.toLowerCase();
+          if (key.includes(needle) && !seen.has(key)) {
+            seen.add(key);
+            out.push({ value: tag, source: 'Tag' });
+          }
+        }
+        if (v.channel) {
+          const key = v.channel.toLowerCase();
+          if (key.includes(needle) && !seen.has(key)) {
+            seen.add(key);
+            out.push({ value: v.channel, source: 'Channel' });
+          }
+        }
+      }
+    }
+
+    return out.slice(0, 8);
+  }, [draft, recentList, videos]);
+
+  const submitQuery = (q: string) => {
+    const clean = q.trim();
+    if (clean) {
+      saveRecentSearch(clean);
+      setRecentList(readRecentSearches());
+    }
+    setDraft(clean);
+    setFocused(false);
+    setActiveIndex(-1);
+    onSearch(clean);
+  };
+
+  const handleSubmit = (e: FormEvent) => {
+    e.preventDefault();
+    if (activeIndex >= 0 && suggestions[activeIndex]) {
+      submitQuery(suggestions[activeIndex].value);
+    } else {
+      submitQuery(draft);
+    }
+  };
+
+  return (
+    <header className={`top-header ${scrolled ? 'scrolled' : ''}`}>
+      <div className="header-left">
+        <button
+          type="button"
+          className="sidebar-toggle-btn"
+          onClick={onToggleSidebar}
+          aria-expanded={sidebarOpen}
+          aria-label={sidebarOpen ? 'Collapse sidebar' : 'Expand sidebar'}
+          title={sidebarOpen ? 'Collapse sidebar' : 'Expand sidebar'}
+        >
+          <svg
+            width="18"
+            height="18"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2.4"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            aria-hidden="true"
+            className={`sidebar-chevron ${sidebarOpen ? '' : 'rotated'}`}
+          >
+            <path d="M15 18l-6-6 6-6" />
+          </svg>
+        </button>
+        <button type="button" className="brand-btn" onClick={onGoHome}>
+          Voyage
+        </button>
+      </div>
+
+      <div className="search-wrap" ref={wrapRef}>
+        <form className="search-form" onSubmit={handleSubmit}>
+          <button
+            type="button"
+            className="theme-btn"
+            style={{ height: 40, flexShrink: 0 }}
+            onClick={onRefresh}
+            aria-label="Refresh feed"
+            title="Refresh feed"
+          >
+            ↻
+          </button>
+          <div className="search-pill">
+            <input
+              type="search"
+              className="search-input"
+              placeholder={backendMeta.placeholder}
+              value={draft}
+              onFocus={() => setFocused(true)}
+              onChange={(e) => {
+                setDraft(e.target.value);
+                setFocused(true);
+                setActiveIndex(-1);
+              }}
+              onKeyDown={(e) => {
+                if (!focused || suggestions.length === 0) return;
+                if (e.key === 'ArrowDown') {
+                  e.preventDefault();
+                  setActiveIndex((i) => Math.min(i + 1, suggestions.length - 1));
+                } else if (e.key === 'ArrowUp') {
+                  e.preventDefault();
+                  setActiveIndex((i) => Math.max(i - 1, -1));
+                } else if (e.key === 'Escape') {
+                  setFocused(false);
+                  setActiveIndex(-1);
+                }
+              }}
+              aria-autocomplete="list"
+              aria-expanded={focused && suggestions.length > 0}
+            />
+            <button
+              type="submit"
+              className="search-btn"
+              aria-label="Search"
+              title="Search"
+            >
+              <svg
+                width="17"
+                height="17"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2.3"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                aria-hidden="true"
+              >
+                <circle cx="11" cy="11" r="7" />
+                <line x1="21" y1="21" x2="16.65" y2="16.65" />
+              </svg>
+            </button>
+          </div>
+        </form>
+
+        {focused && suggestions.length > 0 && (
+          <ul className="search-suggestions" role="listbox" aria-label="Search suggestions">
+            {suggestions.map((s, idx) => (
+              <li
+                key={`${s.source}-${s.value}`}
+                role="option"
+                aria-selected={idx === activeIndex}
+                className={`suggestion-item ${idx === activeIndex ? 'active' : ''}`}
+                onMouseDown={(e) => {
+                  e.preventDefault();
+                  submitQuery(s.value);
+                }}
+              >
+                <span className="suggestion-text">{s.value}</span>
+                <span className="suggestion-meta">
+                  <span className="suggestion-source">{s.source}</span>
+                  {s.source === 'Recent' && (
+                    <button
+                      type="button"
+                      className="suggestion-remove"
+                      aria-label={`Remove ${s.value}`}
+                      onMouseDown={(e) => {
+                        e.preventDefault();
+                        e.stopPropagation();
+                        setRecentList(removeRecentSearch(s.value));
+                      }}
+                    >
+                      ×
+                    </button>
+                  )}
+                </span>
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
+
+      <div className="header-right">
+        <SettingsPanel settings={settings} onChange={onUpdateSettings} />
+        <ThemeControls />
+        <span className="made-with" title={backendMeta.attribution}>
+          {settings.backend === 'adapter' ? (
+            <>FOSS · {backendMeta.label}</>
+          ) : (
+            <>Legacy · PeerSeek</>
+          )}
+        </span>
+      </div>
+    </header>
+  );
+}

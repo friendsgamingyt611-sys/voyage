@@ -1,0 +1,25 @@
+{
+  "compilerOptions": {
+    "target": "ES2020",
+    "useDefineForClassFields": true,
+    "lib": ["ES2020", "DOM", "DOM.Iterable"],
+    "module": "ESNext",
+    "skipLibCheck": true,
+    "moduleResolution": "bundler",
+    "allowImportingTsExtensions": true,
+    "isolatedModules": true,
+    "moduleDetection": "force",
+    "noEmit": true,
+    "jsx": "react-jsx",
+    "strict": true,
+    "paths": {
+      "peertube-federated-search": ["./packages/peertube-federated-search/src/index.ts"],
+      "peertube-federated-search/sepia": ["./packages/peertube-federated-search/src/providers/sepiaSearch.ts"],
+      "peertube-federated-search/instance": ["./packages/peertube-federated-search/src/providers/peertubeInstance.ts"],
+      "peertube-federated-search/federation": ["./packages/peertube-federated-search/src/providers/directFederation.ts"],
+      "peertube-federated-search/enrich": ["./packages/peertube-federated-search/src/enrich.ts"],
+      "peertube-federated-search/peerseek": ["./packages/peertube-federated-search/src/providers/peerseek.ts"]
+    }
+  },
+  "include": ["src", "packages/peertube-federated-search/src"]
+}
