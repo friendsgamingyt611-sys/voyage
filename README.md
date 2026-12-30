@@ -1,17 +1,13 @@
 # Voyage
 
-An open-source, customizable web frontend for **PeerTube**, licensed under **AGPL-3.0-or-later**.
+A web client for PeerTube, licensed under AGPL-3.0-or-later.
 
-## Backends & Open-Source Architecture
+## Architecture
 
-Voyage defaults to **zero proprietary backend dependencies**:
-
-- **Search and browsing** default to Framasoft's open-source **Sepia Search** (`https://sepiasearch.org`, AGPLv3) across 1,600+ public PeerTube instances.
-- **Direct Federation for browsing** (optional toggle in **Backend** settings) merges `/api/v1/videos` directly from a curated, user-editable list of public PeerTube instances with no indexer involved.
-- **Channel avatars, comments, and watch-page metadata enrichment** talk directly to each video's origin PeerTube instance.
-- All backend logic lives in the standalone, zero-dependency, reusable package [`packages/peertube-federated-search/`](./packages/peertube-federated-search/).
-
-Click **Backend** in the header to toggle between the **Open-Source Adapter** (default) and opt-in **PeerSeek (Legacy)**, toggle **Direct Federation for browsing**, point search at a **Custom PeerTube / Sepia Search URL**, or edit your browsing instance list.
+- **Search & browse:** Uses Framasoft's open-source [Sepia Search](https://sepiasearch.org) by default via [`packages/peertube-federated-search/`](./packages/peertube-federated-search/).
+- **Direct Federation:** Optional toggles in **Settings → Search backend** query a configurable list of PeerTube instances directly for browsing, search, or both, with client-side merging and relevance ranking.
+- **Custom endpoint:** Search can also target any self-hosted PeerTube instance or Sepia Search index.
+- **Playback & metadata:** Streams, chapters, storyboards, channel details, and comments are fetched directly from each video's origin instance.
 
 ## Development
 
@@ -23,5 +19,4 @@ npm run build
 
 ## License
 
-Licensed under the **GNU Affero General Public License v3.0 or later (`AGPL-3.0-or-later`)**.
-See [`LICENSE`](./LICENSE).
+GNU Affero General Public License v3.0 or later (`AGPL-3.0-or-later`). See [`LICENSE`](./LICENSE).

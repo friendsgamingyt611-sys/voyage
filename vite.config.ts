@@ -9,7 +9,6 @@ export default defineConfig({
   plugins: [react()],
   resolve: {
     alias: {
-      'peertube-federated-search/peerseek': pkgSrc('providers/peerseek.ts'),
       'peertube-federated-search/sepia': pkgSrc('providers/sepiaSearch.ts'),
       'peertube-federated-search/instance': pkgSrc('providers/peertubeInstance.ts'),
       'peertube-federated-search/federation': pkgSrc('providers/directFederation.ts'),

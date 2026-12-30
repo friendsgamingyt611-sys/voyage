@@ -84,7 +84,6 @@ export function SettingsPage({
   };
 
   const q = searchDraft.trim().toLowerCase();
-  const isAdapter = settings.backend === 'adapter';
 
   const showModeRow = matchesQuery(q, 'color mode dark light theme appearance');
   const showThemeRow = matchesQuery(
@@ -96,25 +95,16 @@ export function SettingsPage({
   const showLangRow = matchesQuery(q, 'default language en english locale');
   const showLanguageSection = q ? showLangRow : activeTab === 'language';
 
-  const showPrimaryBackendRow = matchesQuery(
-    q,
-    'primary backend adapter peerseek open source legacy',
-  );
   const anyDirectFed = settings.useDirectFederationBrowse || settings.useDirectFederationSearch;
-  const showFedRow =
-    isAdapter && matchesQuery(q, 'direct federation browse home latest categories instances');
-  const showFedSearchRow =
-    isAdapter && matchesQuery(q, 'direct federation search query keyword instances');
+  const showFedRow = matchesQuery(q, 'direct federation browse home latest categories instances');
+  const showFedSearchRow = matchesQuery(q, 'direct federation search query keyword instances');
   const showEndpointRow =
-    isAdapter &&
     !settings.useDirectFederationSearch &&
     matchesQuery(q, 'search endpoint sepia custom url instance');
   const showInstancesRow =
-    isAdapter &&
-    anyDirectFed &&
-    matchesQuery(q, 'browsing search instances host list add remove reset');
+    anyDirectFed && matchesQuery(q, 'browsing search instances host list add remove reset');
   const showBackendSection = q
-    ? showPrimaryBackendRow || showFedRow || showFedSearchRow || showEndpointRow || showInstancesRow
+    ? showFedRow || showFedSearchRow || showEndpointRow || showInstancesRow
     : activeTab === 'backend';
 
   const anyVisible = showAppearanceSection || showLanguageSection || showBackendSection;
@@ -362,44 +352,7 @@ export function SettingsPage({
               <section className="settings-group">
                 <h2 className="settings-group-title">Search backend</h2>
                 <div className="settings-card">
-                  {(!q || showPrimaryBackendRow) && (
-                    <div className="settings-row">
-                      <div className="settings-row-info">
-                        <div className="settings-row-title">Primary backend</div>
-                        <div className="settings-row-desc">
-                          {isAdapter
-                            ? 'Standalone AGPLv3 peertube-federated-search adapter.'
-                            : 'Opt-in legacy mode using the proprietary peerseek.video API.'}
-                        </div>
-                      </div>
-                      <div
-                        className="settings-seg"
-                        role="radiogroup"
-                        aria-label="Primary backend"
-                      >
-                        <button
-                          type="button"
-                          role="radio"
-                          aria-checked={isAdapter}
-                          className={`settings-seg-btn ${isAdapter ? 'active' : ''}`}
-                          onClick={() => patch({ backend: 'adapter' })}
-                        >
-                          Open-Source
-                        </button>
-                        <button
-                          type="button"
-                          role="radio"
-                          aria-checked={!isAdapter}
-                          className={`settings-seg-btn ${!isAdapter ? 'active' : ''}`}
-                          onClick={() => patch({ backend: 'peerseek' })}
-                        >
-                          PeerSeek
-                        </button>
-                      </div>
-                    </div>
-                  )}
-
-                  {isAdapter && (!q || showFedRow) && (
+                  {(!q || showFedRow) && (
                     <div className="settings-row">
                       <div className="settings-row-info">
                         <div className="settings-row-title">
@@ -426,7 +379,7 @@ export function SettingsPage({
                     </div>
                   )}
 
-                  {isAdapter && (!q || showFedSearchRow) && (
+                  {(!q || showFedSearchRow) && (
                     <div className="settings-row">
                       <div className="settings-row-info">
                         <div className="settings-row-title">
@@ -453,7 +406,7 @@ export function SettingsPage({
                     </div>
                   )}
 
-                  {isAdapter && !settings.useDirectFederationSearch && (!q || showEndpointRow) && (
+                  {!settings.useDirectFederationSearch && (!q || showEndpointRow) && (
                     <div className="settings-row stacked">
                       <div className="settings-row-head">
                         <div className="settings-row-info">
@@ -517,7 +470,7 @@ export function SettingsPage({
                     </div>
                   )}
 
-                  {isAdapter && anyDirectFed && (!q || showInstancesRow) && (
+                  {anyDirectFed && (!q || showInstancesRow) && (
                     <div className="settings-row stacked">
                       <div className="settings-row-info">
                         <div className="settings-row-title">Direct Federation instances</div>

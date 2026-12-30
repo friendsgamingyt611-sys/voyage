@@ -336,25 +336,21 @@ export function Header({
           </svg>
         </button>
         <span className="made-with" title={backendMeta.attribution}>
-          {settings.backend === 'adapter' ? (
-            backendMeta.label === 'Sepia Search' ? (
-              <>
-                Powered by{' '}
-                <a
-                  href="https://sepiasearch.org"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="sepia-brand"
-                >
-                  <span className="sepia-word">Sepia</span>{' '}
-                  <span className="search-word">Search</span>
-                </a>
-              </>
-            ) : (
-              `Powered by ${backendMeta.label}`
-            )
+          {backendMeta.label === 'Sepia Search' ? (
+            <>
+              Powered by{' '}
+              <a
+                href="https://sepiasearch.org"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="sepia-brand"
+              >
+                <span className="sepia-word">Sepia</span>{' '}
+                <span className="search-word">Search</span>
+              </a>
+            </>
           ) : (
-            'Powered by PeerSeek'
+            `Powered by ${backendMeta.label}`
           )}
         </span>
       </div>

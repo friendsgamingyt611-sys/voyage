@@ -17,7 +17,7 @@ export type DateWindow = 'today' | 'week' | 'month' | 'year';
 /**
  * Source backend that produced a normalized video record.
  */
-export type VideoSource = 'sepiasearch' | 'federation' | 'instance' | 'peerseek';
+export type VideoSource = 'sepiasearch' | 'federation' | 'instance';
 
 /**
  * Normalized, UI-agnostic video representation shared across all providers.

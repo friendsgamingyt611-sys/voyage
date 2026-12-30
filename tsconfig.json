@@ -17,8 +17,7 @@
       "peertube-federated-search/sepia": ["./packages/peertube-federated-search/src/providers/sepiaSearch.ts"],
       "peertube-federated-search/instance": ["./packages/peertube-federated-search/src/providers/peertubeInstance.ts"],
       "peertube-federated-search/federation": ["./packages/peertube-federated-search/src/providers/directFederation.ts"],
-      "peertube-federated-search/enrich": ["./packages/peertube-federated-search/src/enrich.ts"],
-      "peertube-federated-search/peerseek": ["./packages/peertube-federated-search/src/providers/peerseek.ts"]
+      "peertube-federated-search/enrich": ["./packages/peertube-federated-search/src/enrich.ts"]
     }
   },
   "include": ["src", "packages/peertube-federated-search/src"]

@@ -11,8 +11,7 @@
     "./sepia": "./src/providers/sepiaSearch.ts",
     "./instance": "./src/providers/peertubeInstance.ts",
     "./federation": "./src/providers/directFederation.ts",
-    "./enrich": "./src/enrich.ts",
-    "./peerseek": "./src/providers/peerseek.ts"
+    "./enrich": "./src/enrich.ts"
   },
   "scripts": {
     "build": "tsc -p tsconfig.json"

@@ -18,7 +18,6 @@ import {
 
 export { isLikelyUrl, parsePeerTubeVideoUrl, resolvePeerTubeVideoByUrl };
 export type { ParsedPeerTubeVideoUrl };
-import { createPeerSeekProvider } from 'peertube-federated-search/peerseek';
 import { createLocalStorageLruCache } from '../cache/localStorageCache';
 import type { VoyageSettings } from '../settings';
 
@@ -55,7 +54,6 @@ const clientCacheAdapter = {
 
 export function settingsSignature(s: VoyageSettings): string {
   return JSON.stringify({
-    backend: s.backend,
     directFed: s.useDirectFederationBrowse,
     directFedSearch: s.useDirectFederationSearch,
     searchMode: s.adapterSearchMode,
@@ -102,52 +100,40 @@ export function getVoyageClient(settings: VoyageSettings): SearchClient {
     return cachedClient;
   }
 
-  let client: SearchClient;
-  if (settings.backend === 'peerseek') {
-    client = createSearchClient({
-      searchProvider: createPeerSeekProvider(),
-      searchCache: clientCacheAdapter,
-      enricher: {
-        cache: videoDetailsCache,
-        includeCaptions: false,
-      },
-    });
-  } else {
-    const federationProvider =
-      settings.useDirectFederationBrowse || settings.useDirectFederationSearch
-        ? createDirectFederationProvider({
-            instances: settings.federationInstances,
-            localOnly: true,
-          })
-        : undefined;
-
-    const useCustom =
-      settings.adapterSearchMode === 'custom' && settings.customEndpointUrl.trim().length > 0;
-    const searchProvider =
-      settings.useDirectFederationSearch && federationProvider
-        ? federationProvider
-        : useCustom
-          ? createPeerTubeInstanceProvider({
-              baseUrl: settings.customEndpointUrl.trim(),
-              id: `custom:${settings.customEndpointUrl.trim()}`,
-              label: settings.customEndpointUrl.trim().replace(/^https?:\/\//i, '').replace(/\/+$/, ''),
-            })
-          : createSepiaSearchProvider();
-
-    const browseProvider = settings.useDirectFederationBrowse
-      ? federationProvider
+  const federationProvider =
+    settings.useDirectFederationBrowse || settings.useDirectFederationSearch
+      ? createDirectFederationProvider({
+          instances: settings.federationInstances,
+          localOnly: true,
+        })
       : undefined;
 
-    client = createSearchClient({
-      searchProvider,
-      browseProvider,
-      searchCache: clientCacheAdapter,
-      enricher: {
-        cache: videoDetailsCache,
-        includeCaptions: false,
-      },
-    });
-  }
+  const useCustom =
+    settings.adapterSearchMode === 'custom' && settings.customEndpointUrl.trim().length > 0;
+  const searchProvider =
+    settings.useDirectFederationSearch && federationProvider
+      ? federationProvider
+      : useCustom
+        ? createPeerTubeInstanceProvider({
+            baseUrl: settings.customEndpointUrl.trim(),
+            id: `custom:${settings.customEndpointUrl.trim()}`,
+            label: settings.customEndpointUrl.trim().replace(/^https?:\/\//i, '').replace(/\/+$/, ''),
+          })
+        : createSepiaSearchProvider();
+
+  const browseProvider = settings.useDirectFederationBrowse
+    ? federationProvider
+    : undefined;
+
+  const client = createSearchClient({
+    searchProvider,
+    browseProvider,
+    searchCache: clientCacheAdapter,
+    enricher: {
+      cache: videoDetailsCache,
+      includeCaptions: false,
+    },
+  });
 
   cachedSig = sig;
   cachedClient = client;

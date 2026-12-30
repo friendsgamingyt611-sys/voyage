@@ -309,7 +309,7 @@ export function App() {
                 >
                   Retry
                 </button>
-                {settings.backend === 'adapter' && !state.q && !settings.useDirectFederationBrowse && (
+                {!state.q && !settings.useDirectFederationBrowse && (
                   <button
                     type="button"
                     className="settings-small-btn"
@@ -320,7 +320,7 @@ export function App() {
                     Try Direct Federation
                   </button>
                 )}
-                {settings.backend === 'adapter' && settings.useDirectFederationBrowse && !state.q && (
+                {settings.useDirectFederationBrowse && !state.q && (
                   <button
                     type="button"
                     className="settings-small-btn"

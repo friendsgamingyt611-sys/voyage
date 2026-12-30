@@ -20,11 +20,10 @@ export function useVideoDetails(
     setEnriched(video);
 
     const needsHydration =
-      video.source !== 'peerseek' &&
-      (video.descriptionTruncated ||
-        !video.enriched ||
-        video.likes === null ||
-        video.comments === null);
+      video.descriptionTruncated ||
+      !video.enriched ||
+      video.likes === null ||
+      video.comments === null;
 
     if (!needsHydration) return;
 
