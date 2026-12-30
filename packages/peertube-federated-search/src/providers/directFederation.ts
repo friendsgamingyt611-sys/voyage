@@ -4,6 +4,7 @@ import {
   computeTrendingScore,
   dateWindowToStartIso,
   dedupeVideosByUuid,
+  diversifyByChannel,
   durationBucketToRange,
   mapSortToPeerTube,
   normalizePeerTubeVideo,
@@ -202,7 +203,11 @@ export function createDirectFederationProvider(
         );
       }
 
-      const merged = mergeAndSort(groups, effectiveSort, nowFn());
+      const ranked = mergeAndSort(groups, effectiveSort, nowFn());
+      const merged =
+        !hasQuery && effectiveSort === 'trending' && !requestedHost
+          ? diversifyByChannel(ranked, 2)
+          : ranked;
       const startIndex = (page - 1) * size;
       const slice = merged.slice(startIndex, startIndex + size);
 

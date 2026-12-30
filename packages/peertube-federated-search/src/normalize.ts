@@ -296,6 +296,33 @@ export function dedupeVideosByUuid(videos: NormalizedVideo[]): NormalizedVideo[]
   return out;
 }
 
+/**
+ * Spreads burst-uploading channels on Trending browse without removing any video:
+ * keeps up to `maxPerChannel` items per channel in the primary pass and appends
+ * remaining items afterward in their original score order.
+ */
+export function diversifyByChannel(
+  videos: NormalizedVideo[],
+  maxPerChannel = 2,
+): NormalizedVideo[] {
+  const counts = new Map<string, number>();
+  const primary: NormalizedVideo[] = [];
+  const overflow: NormalizedVideo[] = [];
+
+  for (const video of videos) {
+    const key = `${video.instance}:${(video.channelHandle || video.channel).toLowerCase()}`;
+    const seen = counts.get(key) ?? 0;
+    if (seen < maxPerChannel) {
+      counts.set(key, seen + 1);
+      primary.push(video);
+    } else {
+      overflow.push(video);
+    }
+  }
+
+  return [...primary, ...overflow];
+}
+
 export function buildPeerTubeEmbedUrl(
   video: Pick<NormalizedVideo, 'instance' | 'id' | 'shortUUID' | 'embedPath'>,
 ): string {

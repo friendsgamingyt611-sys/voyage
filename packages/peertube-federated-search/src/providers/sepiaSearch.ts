@@ -4,6 +4,7 @@ import {
   computeTrendingScore,
   dateWindowToStartIso,
   dedupeVideosByUuid,
+  diversifyByChannel,
   durationBucketToRange,
   mapSortToPeerTube,
   normalizePeerTubeVideo,
@@ -217,7 +218,8 @@ export function createSepiaSearchProvider(
 
         const merged = dedupeVideosByUuid(collected);
         merged.sort((a, b) => computeTrendingScore(b, nowMs) - computeTrendingScore(a, nowMs));
-        const videos = merged.slice(0, size);
+        const ranked = host ? merged : diversifyByChannel(merged, 2);
+        const videos = ranked.slice(0, size);
 
         return {
           videos,
