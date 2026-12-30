@@ -8,6 +8,7 @@ import {
   durationBucketToRange,
   mapSortToPeerTube,
   normalizePeerTubeVideo,
+  rankByRelevance,
 } from '../normalize';
 import type {
   AdapterRuntimeOptions,
@@ -30,7 +31,7 @@ export interface DirectFederationProviderOptions extends AdapterRuntimeOptions {
 }
 
 export const DIRECT_FEDERATION_CAPABILITIES: ProviderCapabilities = {
-  supportedSorts: ['trending', 'newest', 'oldest', 'views', 'likes'],
+  supportedSorts: ['relevance', 'trending', 'newest', 'oldest', 'views', 'likes'],
   supportsEmptyBrowse: true,
   supportsCategoryFilter: true,
   supportsLanguageFilter: true,
@@ -43,13 +44,30 @@ export const DIRECT_FEDERATION_CAPABILITIES: ProviderCapabilities = {
   maxPageSize: 100,
 };
 
+function interleaveRoundRobin(groups: NormalizedVideo[][]): NormalizedVideo[] {
+  const out: NormalizedVideo[] = [];
+  const maxLen = groups.reduce((m, g) => Math.max(m, g.length), 0);
+  for (let i = 0; i < maxLen; i++) {
+    for (const group of groups) {
+      if (i < group.length) {
+        out.push(group[i]);
+      }
+    }
+  }
+  return out;
+}
+
 function mergeAndSort(
   groups: NormalizedVideo[][],
   sort: SortOption,
   nowMs: number,
 ): NormalizedVideo[] {
-  const deduped = dedupeVideosByUuid(groups.flat());
+  const flat = sort === 'relevance' ? interleaveRoundRobin(groups) : groups.flat();
+  const deduped = dedupeVideosByUuid(flat);
 
+  if (sort === 'relevance') {
+    return deduped;
+  }
   if (sort === 'newest') {
     deduped.sort((a, b) => Date.parse(b.publishedAt) - Date.parse(a.publishedAt));
   } else if (sort === 'oldest') {
@@ -207,9 +225,11 @@ export function createDirectFederationProvider(
 
       const ranked = mergeAndSort(groups, effectiveSort, nowFn());
       const merged =
-        !hasQuery && effectiveSort === 'trending' && !requestedHost
-          ? diversifyByChannel(ranked, 2)
-          : ranked;
+        hasQuery && effectiveSort === 'relevance'
+          ? rankByRelevance(ranked, searchText)
+          : !hasQuery && effectiveSort === 'trending' && !requestedHost
+            ? diversifyByChannel(ranked, 2)
+            : ranked;
       const startIndex = (page - 1) * size;
       const slice = merged.slice(startIndex, startIndex + size);
 

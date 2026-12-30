@@ -325,6 +325,91 @@ export function diversifyByChannel(
   return [...primary, ...overflow];
 }
 
+/**
+ * Computes a transparent 0–100 relevance match percentage comparing a video's
+ * title, tags, channel, and description against a search query.
+ *
+ * - Exact phrase in title: 95–100
+ * - All query words in title: up to 94
+ * - Partial matches across title, tags/channel, and description: scaled 0–89
+ */
+export function computeRelevanceScore(
+  video: Pick<NormalizedVideo, 'title' | 'tags' | 'channel' | 'channelHandle' | 'description'>,
+  query: string,
+): number {
+  const cleanQuery = query.trim().toLowerCase().replace(/\s+/g, ' ');
+  if (!cleanQuery) return 0;
+
+  const title = (video.title ?? '').toLowerCase();
+  const tagsAndChannel = [
+    ...(video.tags ?? []),
+    video.channel ?? '',
+    video.channelHandle ?? '',
+  ]
+    .join(' ')
+    .toLowerCase();
+  const description = (video.description ?? '').toLowerCase();
+
+  // Exact full-title match or exact phrase inside title ranks highest.
+  if (title.trim() === cleanQuery) {
+    return 100;
+  }
+  if (title.includes(cleanQuery)) {
+    const ratio = cleanQuery.length / Math.max(cleanQuery.length, title.length);
+    return Math.min(99, Math.round(95 + ratio * 4));
+  }
+
+  const tokens = Array.from(
+    new Set(cleanQuery.split(/[^\p{L}\p{N}]+/u).filter((t) => t.length > 0)),
+  );
+  if (tokens.length === 0) return 0;
+
+  let titleHits = 0;
+  let metaHits = 0;
+  let descHits = 0;
+
+  for (const token of tokens) {
+    if (title.includes(token)) {
+      titleHits += 1;
+    } else if (tagsAndChannel.includes(token)) {
+      metaHits += 1;
+    } else if (description.includes(token)) {
+      descHits += 1;
+    }
+  }
+
+  const total = tokens.length;
+  let score =
+    (titleHits / total) * 72 +
+    (metaHits / total) * 42 +
+    (descHits / total) * 22;
+
+  if (titleHits === total) {
+    score = Math.max(score, 85) + 9;
+  }
+
+  return Math.max(0, Math.min(94, Math.round(score)));
+}
+
+/**
+ * Attaches `relevanceScore` (0–100) to every video and sorts descending by
+ * match quality, preserving upstream order as the tie-breaker.
+ */
+export function rankByRelevance(
+  videos: NormalizedVideo[],
+  query: string,
+): NormalizedVideo[] {
+  const scored = videos.map((video, index) => ({
+    video: { ...video, relevanceScore: computeRelevanceScore(video, query) },
+    index,
+  }));
+  scored.sort((a, b) => {
+    const diff = (b.video.relevanceScore ?? 0) - (a.video.relevanceScore ?? 0);
+    return diff !== 0 ? diff : a.index - b.index;
+  });
+  return scored.map((entry) => entry.video);
+}
+
 export function buildPeerTubeEmbedUrl(
   video: Pick<NormalizedVideo, 'instance' | 'id' | 'shortUUID' | 'embedPath'>,
 ): string {

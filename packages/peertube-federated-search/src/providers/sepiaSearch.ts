@@ -8,6 +8,7 @@ import {
   durationBucketToRange,
   mapSortToPeerTube,
   normalizePeerTubeVideo,
+  rankByRelevance,
 } from '../normalize';
 import type {
   AdapterRuntimeOptions,
@@ -238,10 +239,15 @@ export function createSepiaSearchProvider(
         timeoutMs,
       );
 
-      const items = dedupeVideosByUuid(
+      const deduped = dedupeVideosByUuid(
         (data.data ?? [])
           .map((raw) => normalizePeerTubeVideo(raw, 'sepiasearch'))
           .filter(matchesStrictFilters),
+      );
+      const items = (
+        hasQuery && effectiveSort === 'relevance'
+          ? rankByRelevance(deduped, searchText)
+          : deduped
       ).slice(0, size);
       const total = typeof data.total === 'number' ? data.total : items.length;
 

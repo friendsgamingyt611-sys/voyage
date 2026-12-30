@@ -6,6 +6,7 @@ import {
   parsePeerTubeVideoUrl,
   resolvePeerTubeVideoByUrl,
   searchVideos,
+  settingsSignature,
   type VideoItem,
 } from './api/voyageClient';
 import { Header } from './components/Header';
@@ -65,17 +66,7 @@ export function App() {
     [settings, state.q],
   );
 
-  const settingsKey = useMemo(
-    () =>
-      JSON.stringify([
-        settings.backend,
-        settings.useDirectFederationBrowse,
-        settings.adapterSearchMode,
-        settings.customEndpointUrl,
-        settings.federationInstances,
-      ]),
-    [settings],
-  );
+  const settingsKey = useMemo(() => settingsSignature(settings), [settings]);
 
   const handleUpdateSettings = useCallback((next: VoyageSettings) => {
     saveSettings(next);

@@ -66,6 +66,8 @@ export interface NormalizedVideo {
   recommendationScope?: string | null;
   /** Marks whether this object has already been enriched from its origin instance. */
   enriched?: boolean;
+  /** Optional 0–100 query relevance percentage populated on relevance-sorted searches. */
+  relevanceScore?: number;
 }
 
 /**

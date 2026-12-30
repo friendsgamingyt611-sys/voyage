@@ -100,16 +100,21 @@ export function SettingsPage({
     q,
     'primary backend adapter peerseek open source legacy',
   );
+  const anyDirectFed = settings.useDirectFederationBrowse || settings.useDirectFederationSearch;
   const showFedRow =
     isAdapter && matchesQuery(q, 'direct federation browse home latest categories instances');
+  const showFedSearchRow =
+    isAdapter && matchesQuery(q, 'direct federation search query keyword instances');
   const showEndpointRow =
-    isAdapter && matchesQuery(q, 'search endpoint sepia custom url instance');
+    isAdapter &&
+    !settings.useDirectFederationSearch &&
+    matchesQuery(q, 'search endpoint sepia custom url instance');
   const showInstancesRow =
     isAdapter &&
-    settings.useDirectFederationBrowse &&
-    matchesQuery(q, 'browsing instances host list add remove reset');
+    anyDirectFed &&
+    matchesQuery(q, 'browsing search instances host list add remove reset');
   const showBackendSection = q
-    ? showPrimaryBackendRow || showFedRow || showEndpointRow || showInstancesRow
+    ? showPrimaryBackendRow || showFedRow || showFedSearchRow || showEndpointRow || showInstancesRow
     : activeTab === 'backend';
 
   const anyVisible = showAppearanceSection || showLanguageSection || showBackendSection;
@@ -421,7 +426,34 @@ export function SettingsPage({
                     </div>
                   )}
 
-                  {isAdapter && (!q || showEndpointRow) && (
+                  {isAdapter && (!q || showFedSearchRow) && (
+                    <div className="settings-row">
+                      <div className="settings-row-info">
+                        <div className="settings-row-title">
+                          Direct Federation for search
+                        </div>
+                        <div className="settings-row-desc">
+                          Keyword searches query your instance list directly (with native relevance sorting).
+                        </div>
+                      </div>
+                      <button
+                        type="button"
+                        role="switch"
+                        aria-checked={settings.useDirectFederationSearch}
+                        aria-label="Toggle Direct Federation for search"
+                        className="switch-btn"
+                        onClick={() =>
+                          patch({
+                            useDirectFederationSearch: !settings.useDirectFederationSearch,
+                          })
+                        }
+                      >
+                        <span className="switch-thumb" aria-hidden="true" />
+                      </button>
+                    </div>
+                  )}
+
+                  {isAdapter && !settings.useDirectFederationSearch && (!q || showEndpointRow) && (
                     <div className="settings-row stacked">
                       <div className="settings-row-head">
                         <div className="settings-row-info">
@@ -485,12 +517,12 @@ export function SettingsPage({
                     </div>
                   )}
 
-                  {isAdapter && settings.useDirectFederationBrowse && (!q || showInstancesRow) && (
+                  {isAdapter && anyDirectFed && (!q || showInstancesRow) && (
                     <div className="settings-row stacked">
                       <div className="settings-row-info">
-                        <div className="settings-row-title">Browsing instances</div>
+                        <div className="settings-row-title">Direct Federation instances</div>
                         <div className="settings-row-desc">
-                          Queried directly and merged client-side when Direct Federation browsing is enabled.
+                          Queried directly and merged client-side when Direct Federation browsing or search is enabled.
                         </div>
                       </div>
 

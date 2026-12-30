@@ -12,6 +12,8 @@ export interface VoyageSettings {
   backend: BackendMode;
   /** When using the adapter, route empty-query Home/Latest/Categories to Direct Federation. */
   useDirectFederationBrowse: boolean;
+  /** When using the adapter, route keyword searches to Direct Federation as well. */
+  useDirectFederationSearch: boolean;
   /** Inside the adapter, query Sepia Search (default) or a user-supplied PeerTube/Sepia URL. */
   adapterSearchMode: AdapterSearchMode;
   /** Custom Sepia Search or PeerTube instance base URL when `adapterSearchMode === 'custom'`. */
@@ -25,6 +27,7 @@ export const SETTINGS_STORAGE_KEY = 'voyage:v2:settings';
 export const DEFAULT_SETTINGS: VoyageSettings = {
   backend: 'adapter',
   useDirectFederationBrowse: false,
+  useDirectFederationSearch: false,
   adapterSearchMode: 'sepia',
   customEndpointUrl: '',
   federationInstances: [...DEFAULT_FEDERATION_INSTANCES],
@@ -58,6 +61,10 @@ export function loadSettings(): VoyageSettings {
         typeof parsed.useDirectFederationBrowse === 'boolean'
           ? parsed.useDirectFederationBrowse
           : DEFAULT_SETTINGS.useDirectFederationBrowse,
+      useDirectFederationSearch:
+        typeof parsed.useDirectFederationSearch === 'boolean'
+          ? parsed.useDirectFederationSearch
+          : DEFAULT_SETTINGS.useDirectFederationSearch,
       adapterSearchMode: parsed.adapterSearchMode === 'custom' ? 'custom' : 'sepia',
       customEndpointUrl:
         typeof parsed.customEndpointUrl === 'string' ? parsed.customEndpointUrl.trim() : '',
@@ -91,22 +98,32 @@ export function describeActiveBackend(
 
   const usingCustom =
     settings.adapterSearchMode === 'custom' && settings.customEndpointUrl.trim().length > 0;
-  const searchName = usingCustom
-    ? normalizeInstanceHost(settings.customEndpointUrl)
-    : 'Sepia Search';
-  const searchUrl = usingCustom ? settings.customEndpointUrl : DEFAULT_SEPIA_SEARCH_URL;
+  const searchName = settings.useDirectFederationSearch
+    ? 'Direct Federation'
+    : usingCustom
+      ? normalizeInstanceHost(settings.customEndpointUrl)
+      : 'Sepia Search';
+  const searchUrl = settings.useDirectFederationSearch
+    ? `${settings.federationInstances.length} instances`
+    : usingCustom
+      ? settings.customEndpointUrl
+      : DEFAULT_SEPIA_SEARCH_URL;
 
   if (!hasQuery && settings.useDirectFederationBrowse) {
     return {
       label: 'Direct Federation',
       placeholder: `Search PeerTube via ${searchName}...`,
-      attribution: `Open-source adapter · Direct Federation + ${searchName}`,
+      attribution: settings.useDirectFederationSearch
+        ? `Open-source adapter · Direct Federation (${settings.federationInstances.length} instances)`
+        : `Open-source adapter · Direct Federation + ${searchName}`,
     };
   }
 
   return {
     label: searchName,
     placeholder: `Search PeerTube via ${searchName}...`,
-    attribution: `Powered by open-source ${searchName} (${searchUrl.replace(/^https?:\/\//, '')})`,
+    attribution: settings.useDirectFederationSearch
+      ? `Open-source adapter · Direct Federation (${searchUrl})`
+      : `Powered by open-source ${searchName} (${searchUrl.replace(/^https?:\/\//, '')})`,
   };
 }

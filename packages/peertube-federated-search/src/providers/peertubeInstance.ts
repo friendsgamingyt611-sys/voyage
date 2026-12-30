@@ -5,6 +5,7 @@ import {
   durationBucketToRange,
   mapSortToPeerTube,
   normalizePeerTubeVideo,
+  rankByRelevance,
 } from '../normalize';
 import type {
   AdapterRuntimeOptions,
@@ -86,7 +87,8 @@ export function createPeerTubeInstanceProvider(
 
       url.searchParams.set('start', String(start));
       url.searchParams.set('count', String(size));
-      url.searchParams.set('sort', mapSortToPeerTube(query.sort, hasQuery));
+      const effectiveSort = query.sort ?? (hasQuery ? 'relevance' : 'trending');
+      url.searchParams.set('sort', mapSortToPeerTube(effectiveSort, hasQuery));
 
       const categoryId = resolveCategoryId(query.category);
       if (categoryId !== null) {
@@ -122,11 +124,15 @@ export function createPeerTubeInstanceProvider(
           throw new Error(`PeerTube API error (${host}): ${res.status} ${res.statusText}`);
         }
         const data = (await res.json()) as RawPeerTubeListResponse;
-        const items = (data.data ?? []).map((raw) =>
+        const rawItems = (data.data ?? []).map((raw) =>
           normalizePeerTubeVideo(raw, 'instance', host, {
             listTruncated: !hasQuery,
           }),
         );
+        const items =
+          hasQuery && effectiveSort === 'relevance'
+            ? rankByRelevance(rawItems, searchText)
+            : rawItems;
         const total = typeof data.total === 'number' ? data.total : items.length;
 
         return {

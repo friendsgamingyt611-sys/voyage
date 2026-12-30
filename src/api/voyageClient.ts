@@ -57,6 +57,7 @@ export function settingsSignature(s: VoyageSettings): string {
   return JSON.stringify({
     backend: s.backend,
     directFed: s.useDirectFederationBrowse,
+    directFedSearch: s.useDirectFederationSearch,
     searchMode: s.adapterSearchMode,
     customUrl: s.customEndpointUrl.trim().replace(/\/+$/, '').toLowerCase(),
     instances: [...s.federationInstances].map((h) => h.trim().toLowerCase()).sort(),
@@ -112,21 +113,29 @@ export function getVoyageClient(settings: VoyageSettings): SearchClient {
       },
     });
   } else {
+    const federationProvider =
+      settings.useDirectFederationBrowse || settings.useDirectFederationSearch
+        ? createDirectFederationProvider({
+            instances: settings.federationInstances,
+            localOnly: true,
+          })
+        : undefined;
+
     const useCustom =
       settings.adapterSearchMode === 'custom' && settings.customEndpointUrl.trim().length > 0;
-    const searchProvider = useCustom
-      ? createPeerTubeInstanceProvider({
-          baseUrl: settings.customEndpointUrl.trim(),
-          id: `custom:${settings.customEndpointUrl.trim()}`,
-          label: settings.customEndpointUrl.trim().replace(/^https?:\/\//i, '').replace(/\/+$/, ''),
-        })
-      : createSepiaSearchProvider();
+    const searchProvider =
+      settings.useDirectFederationSearch && federationProvider
+        ? federationProvider
+        : useCustom
+          ? createPeerTubeInstanceProvider({
+              baseUrl: settings.customEndpointUrl.trim(),
+              id: `custom:${settings.customEndpointUrl.trim()}`,
+              label: settings.customEndpointUrl.trim().replace(/^https?:\/\//i, '').replace(/\/+$/, ''),
+            })
+          : createSepiaSearchProvider();
 
     const browseProvider = settings.useDirectFederationBrowse
-      ? createDirectFederationProvider({
-          instances: settings.federationInstances,
-          localOnly: true,
-        })
+      ? federationProvider
       : undefined;
 
     client = createSearchClient({

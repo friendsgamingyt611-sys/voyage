@@ -46,8 +46,18 @@ export function VideoCard({ video, onSelect }: VideoCardProps) {
         <span>
           {formatViews(video.views)} · {published}
         </span>
-        <span className="instance-tag" title={instanceLabel.title}>
-          {instanceLabel.text}
+        <span className="video-instance-row">
+          <span className="instance-tag" title={instanceLabel.title}>
+            {instanceLabel.text}
+          </span>
+          {typeof video.relevanceScore === 'number' && (
+            <span
+              className="relevance-badge"
+              title="Query match relevance score"
+            >
+              {video.relevanceScore}% match
+            </span>
+          )}
         </span>
       </div>
     </article>
