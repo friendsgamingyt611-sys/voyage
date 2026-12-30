@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   PEERTUBE_CATEGORY_LIST,
+  computeTrendingScore,
   type DateWindow,
   type DurationBucket,
   type SearchQuery,
@@ -34,11 +35,16 @@ export interface FilterableVideo {
   publishedAt?: string;
   isLive?: boolean;
   nsfw?: boolean;
+  views?: number;
+  likes?: number | null;
+  comments?: number | null;
 }
+
+export type ClientSortOption = SortOption | 'oldest';
 
 type Val = string | boolean;
 export type FilterKey =
-  | 'q' | 'sort' | 'cat' | 'lang' | 'sub' | 'inst' | 'dur' | 'date' | 'live' | 'nsfw';
+  | 'q' | 'feed' | 'sort' | 'cat' | 'lang' | 'sub' | 'inst' | 'dur' | 'date' | 'live' | 'nsfw';
 
 interface FilterDef {
   label: string;
@@ -59,6 +65,7 @@ const WINDOWS: Record<string, number> = { today: 1, week: 7, month: 30, year: 36
  */
 export const FILTERS: Record<FilterKey, FilterDef> = {
   q:    { label: 'Search',       url: 'q',    param: 'q',         def: '' },
+  feed: { label: 'Feed',         url: 'feed', param: 'feed',      def: '' },
   sort: { label: 'Sort',         url: 'sort', param: 'sort',      def: '' },
   cat:  { label: 'Category',     url: 'cat',  param: 'category',  def: '',
           test: (v, x) => v.category === x, chip: x => x },
@@ -136,8 +143,8 @@ export function serializeFilters(s: FilterState): URLSearchParams {
 }
 
 /* ---------- Adapter query + cache key ---------- */
-export const effectiveSort = (s: FilterState): SortOption =>
-  ((s.sort as string) || (s.q ? 'relevance' : 'trending')) as SortOption;
+export const effectiveSort = (s: FilterState): ClientSortOption =>
+  ((s.sort as string) || (s.q ? 'relevance' : s.feed === 'latest' ? 'newest' : 'trending')) as ClientSortOption;
 
 export function toSearchQuery(s: FilterState): SearchQuery {
   const q = String(s.q).trim();
@@ -147,10 +154,15 @@ export function toSearchQuery(s: FilterState): SearchQuery {
   const inst = String(s.inst).trim();
   const dur = String(s.dur).trim() as DurationBucket | '';
   const date = String(s.date).trim() as DateWindow | '';
+  const feedSort: SortOption = q
+    ? 'relevance'
+    : s.feed === 'latest'
+      ? 'newest'
+      : 'trending';
 
   return {
     q: q || undefined,
-    sort: effectiveSort(s),
+    sort: feedSort,
     category: cat || undefined,
     language: lang || undefined,
     subtitleLanguage: sub || undefined,
@@ -162,7 +174,8 @@ export function toSearchQuery(s: FilterState): SearchQuery {
   };
 }
 
-/** Normalised server-query cache key used as the React fetch dependency. */
+/** Normalised server-query cache key used as the React fetch dependency.
+ *  Excludes client-only `sort` so changing Sort reorders the loaded page without refetching. */
 export function cacheKey(s: FilterState): string {
   const q = toSearchQuery(s);
   const parts: Array<[string, string]> = [
@@ -183,7 +196,7 @@ export function cacheKey(s: FilterState): string {
     .join('&');
 }
 
-/* ---------- Client-side filtering (also a safety net if a server param is ignored) ---------- */
+/* ---------- Client-side filtering & sorting ---------- */
 export function applyClientFilters<T extends FilterableVideo>(
   videos: T[],
   s: FilterState,
@@ -192,6 +205,47 @@ export function applyClientFilters<T extends FilterableVideo>(
   const always: FilterKey[] = ['live', 'nsfw'];
   const keys = [...new Set([...active, ...always])];
   return videos.filter((v) => keys.every((k) => FILTERS[k].test!(v, s[k])));
+}
+
+export function applyClientSort<T extends FilterableVideo>(
+  videos: T[],
+  sort: string,
+): T[] {
+  if (!sort || sort === 'relevance') return videos;
+  const copy = [...videos];
+  if (sort === 'newest') {
+    copy.sort((a, b) => Date.parse(b.publishedAt ?? '') - Date.parse(a.publishedAt ?? ''));
+  } else if (sort === 'oldest') {
+    copy.sort((a, b) => Date.parse(a.publishedAt ?? '') - Date.parse(b.publishedAt ?? ''));
+  } else if (sort === 'views') {
+    copy.sort((a, b) => (b.views ?? 0) - (a.views ?? 0));
+  } else if (sort === 'likes') {
+    copy.sort((a, b) => (b.likes ?? 0) - (a.likes ?? 0));
+  } else if (sort === 'trending') {
+    const now = Date.now();
+    copy.sort(
+      (a, b) =>
+        computeTrendingScore(
+          {
+            views: b.views ?? 0,
+            likes: b.likes ?? null,
+            comments: b.comments ?? null,
+            publishedAt: b.publishedAt ?? '',
+          },
+          now,
+        ) -
+        computeTrendingScore(
+          {
+            views: a.views ?? 0,
+            likes: a.likes ?? null,
+            comments: a.comments ?? null,
+            publishedAt: a.publishedAt ?? '',
+          },
+          now,
+        ),
+    );
+  }
+  return copy;
 }
 
 /* ---------- Chips ---------- */
@@ -238,10 +292,11 @@ export function useFilters() {
     [update],
   );
   const reset = useCallback(() => {
-    const keep = parseFilters(window.location.search).q;
+    const current = parseFilters(window.location.search);
     update({
       ...(Object.fromEntries(KEYS.map((k) => [k, FILTERS[k].def])) as FilterState),
-      q: keep,
+      q: current.q,
+      feed: current.feed,
       lang: getDefaultLang(),
     });
   }, [update]);

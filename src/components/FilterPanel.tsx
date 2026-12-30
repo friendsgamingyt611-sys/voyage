@@ -1,10 +1,11 @@
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
-import type { ProviderCapabilities, SortOption } from 'peertube-federated-search';
+import type { ProviderCapabilities } from 'peertube-federated-search';
 import {
   CATEGORIES,
   LANGUAGE_CODES,
   effectiveSort,
   languageName,
+  type ClientSortOption,
   type FilterKey,
   type FilterState,
 } from '../filters';
@@ -41,10 +42,11 @@ function saveRecentInstance(inst: string): void {
   }
 }
 
-const SORT_OPTIONS: Array<{ value: SortOption; label: string }> = [
+const SORT_OPTIONS: Array<{ value: ClientSortOption; label: string }> = [
   { value: 'relevance', label: 'Relevance' },
   { value: 'trending', label: 'Trending' },
   { value: 'newest', label: 'Newest' },
+  { value: 'oldest', label: 'Oldest' },
   { value: 'views', label: 'Most viewed' },
   { value: 'likes', label: 'Most liked' },
 ];
@@ -164,12 +166,16 @@ export function FilterPanel({
           aria-label="Search filters"
         >
           <div className="filter-group">
-            <span className="filter-label">Sort</span>
+            <span className="filter-label">
+              Sort
+              <small className="client-hint">Sorts loaded results</small>
+            </span>
             <div className="sort-pills" role="radiogroup" aria-label="Sort order">
               {SORT_OPTIONS.map((opt) => {
                 const disabled =
-                  !capabilities.supportedSorts.includes(opt.value) ||
-                  (opt.value === 'relevance' && !state.q);
+                  opt.value === 'relevance'
+                    ? !state.q
+                    : opt.value !== 'oldest' && !capabilities.supportedSorts.includes(opt.value);
                 const selected = currentSort === opt.value;
                 return (
                   <button

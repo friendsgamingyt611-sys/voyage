@@ -4,7 +4,7 @@ import { CATEGORIES, SIDEBAR_CATEGORIES } from '../filters';
 interface SidebarProps {
   collapsed: boolean;
   activeCat: string;
-  activeSort: string;
+  activeFeed: string;
   onHome: () => void;
   onLatest: () => void;
   onSelectCategory: (cat: string) => void;
@@ -17,15 +17,15 @@ const EXTRA_CATEGORIES = CATEGORIES.filter(
 export function Sidebar({
   collapsed,
   activeCat,
-  activeSort,
+  activeFeed,
   onHome,
   onLatest,
   onSelectCategory,
 }: SidebarProps) {
   const [showMore, setShowMore] = useState(false);
 
-  const isHome = !activeCat && activeSort !== 'newest';
-  const isLatest = !activeCat && activeSort === 'newest';
+  const isHome = !activeCat && activeFeed !== 'latest';
+  const isLatest = !activeCat && activeFeed === 'latest';
 
   return (
     <aside className={`sidebar ${collapsed ? 'collapsed' : ''}`} inert={collapsed}>

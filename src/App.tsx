@@ -14,7 +14,7 @@ import { VideoCard } from './components/VideoCard';
 import { WatchView } from './components/WatchView';
 import { FilterPanel } from './components/FilterPanel';
 import { SettingsPage } from './components/SettingsPage';
-import { applyClientFilters, useFilters } from './filters';
+import { applyClientFilters, applyClientSort, useFilters } from './filters';
 import { loadSettings, saveSettings, type VoyageSettings } from './settings';
 import { useTheme } from './theme';
 
@@ -219,7 +219,10 @@ export function App() {
   };
 
   const filteredVideos = useMemo(
-    () => (matchNotice?.kind === 'exact' ? videos : applyClientFilters(videos, state)),
+    () =>
+      matchNotice?.kind === 'exact'
+        ? videos
+        : applyClientSort(applyClientFilters(videos, state), String(state.sort)),
     [videos, state, matchNotice],
   );
 
@@ -235,7 +238,7 @@ export function App() {
 
   const handleGoHome = () => {
     setSelectedVideo(null);
-    update({ q: '' }, false);
+    update({ q: '', feed: '' }, false);
     reset();
   };
 
@@ -278,15 +281,15 @@ export function App() {
         <Sidebar
           collapsed={sidebarCollapsed || selectedVideo !== null}
           activeCat={String(state.cat)}
-          activeSort={String(state.sort)}
+          activeFeed={String(state.feed)}
           onHome={handleGoHome}
           onLatest={() => {
             setSelectedVideo(null);
-            update({ sort: 'newest', cat: '' });
+            update({ feed: 'latest', cat: '', sort: '' });
           }}
           onSelectCategory={(cat) => {
             setSelectedVideo(null);
-            update({ cat });
+            update({ cat, feed: '', sort: '' });
           }}
         />
 
