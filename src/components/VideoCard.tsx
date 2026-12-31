@@ -1,10 +1,12 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import {
   formatDuration,
   formatInstancesLabel,
   formatViews,
   type VideoItem,
 } from '../api/voyageClient';
+
+const liveStateCache = new Map<string, number | null>();
 
 interface VideoCardProps {
   video: VideoItem;
@@ -19,8 +21,57 @@ const dateFmt = new Intl.DateTimeFormat(undefined, {
 
 export function VideoCard({ video, onSelect }: VideoCardProps) {
   const [imgError, setImgError] = useState(false);
+  const [liveState, setLiveState] = useState<number | null>(() => {
+    if (!video.isLive) return null;
+    const key = `${video.instance}:${video.id}`;
+    return liveStateCache.get(key) ?? null;
+  });
   const published = dateFmt.format(new Date(video.publishedAt));
   const instanceLabel = formatInstancesLabel(video);
+
+  useEffect(() => {
+    if (!video.isLive) {
+      setLiveState(null);
+      return;
+    }
+    const key = `${video.instance}:${video.id}`;
+    if (liveStateCache.has(key)) {
+      setLiveState(liveStateCache.get(key) ?? null);
+      return;
+    }
+
+    const controller = new AbortController();
+    fetch(
+      `https://${encodeURIComponent(video.instance)}/api/v1/videos/${encodeURIComponent(video.id)}`,
+      { signal: controller.signal },
+    )
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data: { state?: { id?: number } } | null) => {
+        const id = typeof data?.state?.id === 'number' ? data.state.id : null;
+        liveStateCache.set(key, id);
+        if (!controller.signal.aborted) {
+          setLiveState(id);
+        }
+      })
+      .catch(() => {
+        // Keep duration fallback on network/CORS failure
+      });
+
+    return () => controller.abort();
+  }, [video.isLive, video.instance, video.id]);
+
+  let badgeText = formatDuration(video.durationSeconds);
+  let isOnAir = false;
+  if (video.isLive) {
+    if (liveState === 1) {
+      badgeText = '● LIVE';
+      isOnAir = true;
+    } else if (liveState === 4) {
+      badgeText = 'Upcoming';
+    } else if (liveState === 5) {
+      badgeText = 'Ended';
+    }
+  }
 
   return (
     <article className="video-card" onClick={() => onSelect(video)}>
@@ -38,7 +89,7 @@ export function VideoCard({ video, onSelect }: VideoCardProps) {
             No preview
           </div>
         )}
-        <span className="duration-badge">{formatDuration(video.durationSeconds)}</span>
+        <span className={`duration-badge${isOnAir ? ' live' : ''}`}>{badgeText}</span>
       </div>
       <h3 className="video-title">{video.title}</h3>
       <div className="video-meta">

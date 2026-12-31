@@ -1,0 +1,48 @@
+.joyage-newyear-mark {
+  display: block;
+  flex-shrink: 0;
+  overflow: visible;
+}
+
+.joyage-spark {
+  opacity: 0;
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: joyage-burst 1.6s cubic-bezier(0.16, 1, 0.3, 1) var(--d, 0s) 1 forwards;
+}
+
+.joyage-greeting {
+  font-family: 'Inter', system-ui, -apple-system, sans-serif;
+  font-size: 1.05rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1;
+  white-space: nowrap;
+}
+
+@keyframes joyage-burst {
+  0% {
+    opacity: 0;
+    transform: translate(0, 0) scale(0.4);
+  }
+  20% {
+    opacity: 1;
+    transform: translate(calc(var(--tx) * 0.45), calc(var(--ty) * 0.45)) scale(1.1);
+  }
+  70% {
+    opacity: 0.9;
+    transform: translate(var(--tx), var(--ty)) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(calc(var(--tx) * 1.15), calc(var(--ty) * 1.15)) scale(0.3);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .joyage-spark {
+    animation: none;
+    opacity: 0.75;
+    transform: translate(calc(var(--tx) * 0.55), calc(var(--ty) * 0.55));
+  }
+}

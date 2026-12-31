@@ -17,6 +17,8 @@ export interface VoyageSettings {
   customEndpointUrl: string;
   /** PeerTube instances queried directly and merged client-side. */
   federationInstances: string[];
+  /** Show seasonal Joyage logo doodles on special dates. */
+  joyageEnabled: boolean;
 }
 
 export const SETTINGS_STORAGE_KEY = 'voyage:v2:settings';
@@ -27,6 +29,7 @@ export const DEFAULT_SETTINGS: VoyageSettings = {
   adapterSearchMode: 'sepia',
   customEndpointUrl: '',
   federationInstances: [...DEFAULT_FEDERATION_INSTANCES],
+  joyageEnabled: true,
 };
 
 export function sanitizeInstanceList(input: string[]): string[] {
@@ -65,6 +68,10 @@ export function loadSettings(): VoyageSettings {
         typeof parsed.customEndpointUrl === 'string' ? parsed.customEndpointUrl.trim() : '',
       federationInstances:
         instances.length > 0 ? instances : [...DEFAULT_SETTINGS.federationInstances],
+      joyageEnabled:
+        typeof parsed.joyageEnabled === 'boolean'
+          ? parsed.joyageEnabled
+          : DEFAULT_SETTINGS.joyageEnabled,
     };
   } catch {
     return { ...DEFAULT_SETTINGS, federationInstances: [...DEFAULT_SETTINGS.federationInstances] };

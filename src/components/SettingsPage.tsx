@@ -90,7 +90,10 @@ export function SettingsPage({
     q,
     `theme color accent palette ${THEMES.map((t) => t.name).join(' ')}`,
   );
-  const showAppearanceSection = q ? showModeRow || showThemeRow : activeTab === 'appearance';
+  const showJoyageRow = matchesQuery(q, 'joyage doodle logo seasonal holiday');
+  const showAppearanceSection = q
+    ? showModeRow || showThemeRow || showJoyageRow
+    : activeTab === 'appearance';
 
   const showLangRow = matchesQuery(q, 'default language en english locale');
   const showLanguageSection = q ? showLangRow : activeTab === 'language';
@@ -313,6 +316,27 @@ export function SettingsPage({
                           </button>
                         ))}
                       </div>
+                    </div>
+                  )}
+
+                  {(!q || showJoyageRow) && (
+                    <div className="settings-row">
+                      <div className="settings-row-info">
+                        <div className="settings-row-title">Joyage logo doodles</div>
+                        <div className="settings-row-desc">
+                          Show seasonal animations on the header logo on special dates.
+                        </div>
+                      </div>
+                      <button
+                        type="button"
+                        role="switch"
+                        aria-checked={settings.joyageEnabled}
+                        aria-label="Toggle Joyage logo doodles"
+                        className="switch-btn"
+                        onClick={() => patch({ joyageEnabled: !settings.joyageEnabled })}
+                      >
+                        <span className="switch-thumb" aria-hidden="true" />
+                      </button>
                     </div>
                   )}
                 </div>

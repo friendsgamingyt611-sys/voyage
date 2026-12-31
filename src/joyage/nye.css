@@ -1,0 +1,110 @@
+.joyage-nye-mark {
+  position: relative;
+  display: block;
+  width: 30px;
+  height: 30px;
+  flex-shrink: 0;
+  transition: width 0.4s ease, height 0.4s ease;
+}
+
+.joyage-nye-mark.is-open {
+  width: 50px;
+  height: 50px;
+}
+
+.joyage-nye-svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.joyage-nye-dot {
+  position: absolute;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  translate: -50% -50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: 'Inter', system-ui, -apple-system, sans-serif;
+  font-size: 9px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.03em;
+  line-height: 1;
+  color: #111111;
+  transition: width 0.4s cubic-bezier(0.3, 1.6, 0.6, 1), height 0.4s cubic-bezier(0.3, 1.6, 0.6, 1);
+}
+
+.joyage-nye-mark.is-open .joyage-nye-dot {
+  width: 24px;
+  height: 24px;
+}
+
+.joyage-nye-dot.blue {
+  left: 25%;
+  top: 25%;
+  background: var(--logo-blue);
+}
+
+.joyage-nye-dot.orange {
+  left: 75%;
+  top: 50%;
+  background: var(--logo-orange);
+}
+
+.joyage-nye-dot.neutral {
+  left: 25%;
+  top: 75%;
+  background: var(--logo-neutral);
+}
+
+:root[data-mode='light'] .joyage-nye-dot {
+  color: #ffffff;
+}
+
+.joyage-nye-dot > span {
+  opacity: 0;
+  transition: opacity 0.25s ease;
+}
+
+.joyage-nye-mark.is-open .joyage-nye-dot > span {
+  opacity: 1;
+}
+
+.joyage-pulse {
+  opacity: 0;
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: joyage-glow-pulse 2.2s ease-out var(--d, 0s) 2 forwards;
+}
+
+@keyframes joyage-glow-pulse {
+  0% {
+    opacity: 0.55;
+    transform: scale(0.95);
+  }
+  70% {
+    opacity: 0.12;
+    transform: scale(1.75);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.9);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .joyage-nye-mark,
+  .joyage-nye-dot,
+  .joyage-nye-dot > span {
+    transition: none;
+  }
+  .joyage-pulse {
+    animation: none;
+    opacity: 0.28;
+    transform: scale(1.3);
+  }
+}

@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import type { VideoItem } from '../api/voyageClient';
+import { showJoyage } from '../joyage';
 import { describeActiveBackend, type VoyageSettings } from '../settings';
 
 interface HeaderProps {
@@ -75,6 +76,31 @@ export function Header({
   const [recentList, setRecentList] = useState<string[]>(() => readRecentSearches());
   const [refreshSpin, setRefreshSpin] = useState(0);
   const wrapRef = useRef<HTMLDivElement>(null);
+  const logoRef = useRef<HTMLButtonElement>(null);
+
+  useEffect(() => {
+    const el = logoRef.current;
+    if (!el || !settings.joyageEnabled) return;
+
+    let cancelled = false;
+    let cleanup: (() => void) | null = null;
+    showJoyage(el)
+      .then((fn) => {
+        if (cancelled) {
+          fn?.();
+        } else {
+          cleanup = fn;
+        }
+      })
+      .catch(() => {
+        // Keep default logo on error
+      });
+
+    return () => {
+      cancelled = true;
+      cleanup?.();
+    };
+  }, [settings.joyageEnabled]);
 
   useEffect(() => {
     setDraft(query);
@@ -182,7 +208,7 @@ export function Header({
             </svg>
           </button>
         )}
-        <button type="button" className="brand-btn" onClick={onGoHome} aria-label="Voyage home">
+        <button ref={logoRef} type="button" className="brand-btn" onClick={onGoHome} aria-label="Voyage home">
           <svg
             className="brand-mark"
             width="30"

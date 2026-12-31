@@ -673,6 +673,12 @@ body::before {
   border-radius: 4px;
 }
 
+.duration-badge.live {
+  background: #d9233c;
+  color: #fff;
+  font-weight: 700;
+}
+
 .video-title {
   margin: 0;
   font-size: 0.95rem;
