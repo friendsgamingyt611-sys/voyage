@@ -21,6 +21,10 @@ npm run build
 
 - [Brand & Logo Catalog](./docs/branding.md)
 
+## Attribution
+
+- **Sidebar icons:** [Google Material Symbols](https://fonts.google.com/icons), licensed under the [Apache License 2.0](https://www.apache.org/licenses/LICENSE-2.0).
+
 ## License
 
 GNU Affero General Public License v3.0 or later (`AGPL-3.0-or-later`). See [`LICENSE`](./LICENSE).

@@ -346,7 +346,8 @@ export function App() {
 
       <div className="app-body">
         <Sidebar
-          collapsed={sidebarCollapsed || selectedVideo !== null}
+          collapsed={sidebarCollapsed}
+          hidden={selectedVideo !== null}
           activeCat={String(state.cat)}
           activeFeed={String(state.feed)}
           hasQuery={Boolean(String(state.q).trim())}
