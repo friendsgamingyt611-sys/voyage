@@ -39,7 +39,9 @@ interface VoyagePlayerProps {
   onTimeUpdate?: (seconds: number) => void;
 }
 
-const BUFFER_FALLBACK_TIMEOUT_MS = 3_500;
+const INITIAL_LOAD_TIMEOUT_MS = 10_000;
+const STALL_PROMPT_MS = 5_000;
+const STALL_FALLBACK_TIMEOUT_MS = 15_000;
 
 type PlayerMode = 'loading' | 'hls' | 'progressive' | 'iframe';
 
@@ -58,6 +60,79 @@ function GlobeMenuIcon({ className }: DefaultLayoutIconProps) {
       <circle cx="12" cy="12" r="9" />
       <path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18" />
     </svg>
+  );
+}
+
+const LOADER_PATH = 'M9 7L24 16L9 25Z';
+const LOADER_SPLINES = Array(6).fill('.4 0 .2 1').join(';');
+
+function VoyageLoader({
+  label,
+  thumbnailUrl,
+  alt,
+}: {
+  label: string;
+  thumbnailUrl?: string;
+  alt?: string;
+}) {
+  const still =
+    typeof window !== 'undefined' &&
+    window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  return (
+    <div className="voyage-player-loading" role="status" aria-label={label}>
+      {thumbnailUrl && <img src={thumbnailUrl} alt={alt ?? ''} referrerPolicy="no-referrer" />}
+      <span className="row">
+        <svg width="32" height="32" viewBox="0 0 32 32" fill="none" aria-hidden="true">
+          <g strokeWidth="2.5">
+            {!still && (
+              <animate
+                attributeName="opacity"
+                dur="0.6s"
+                repeatCount="indefinite"
+                values="1;0;0;1;1"
+                keyTimes="0;0.15;0.45;0.667;1"
+              />
+            )}
+            <path d="M9 7L24 16" stroke="#8fa8d6" />
+            <path d="M24 16L9 25" stroke="#f28c45" />
+            <path d="M9 25V7" stroke="#d5dbe8" />
+          </g>
+          {[0, 1, 2].map((i) =>
+            still ? (
+              <circle
+                key={i}
+                r="4"
+                cx={[9, 24, 9][i]}
+                cy={[7, 16, 25][i]}
+                fill={['#8fa8d6', '#f28c45', '#fff'][i]}
+              />
+            ) : (
+              <circle key={i} r="4" fill="#8fa8d6">
+                <animateMotion
+                  path={LOADER_PATH}
+                  dur="1.8s"
+                  begin={`-${i * 0.6}s`}
+                  repeatCount="indefinite"
+                  calcMode="spline"
+                  keyPoints="0;.33;.33;.66;.66;1;1"
+                  keyTimes="0;.22;.333;.553;.666;.886;1"
+                  keySplines={LOADER_SPLINES}
+                />
+                <animate
+                  attributeName="fill"
+                  dur="1.8s"
+                  begin={`-${i * 0.6}s`}
+                  repeatCount="indefinite"
+                  values="#8fa8d6;#fff;#f28c45;#f28c45;#fff;#fff;#fff;#fff;#8fa8d6;#8fa8d6"
+                  keyTimes="0;.11;.22;.333;.443;.553;.666;.776;.886;1"
+                />
+              </circle>
+            ),
+          )}
+        </svg>
+        {label}
+      </span>
+    </div>
   );
 }
 
@@ -81,6 +156,8 @@ export function VoyagePlayer({
   const lastReportedTimeRef = useRef<number>(-1);
   const lastSeekNonceRef = useRef<number>(-1);
   const stallTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const stallPromptTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const lastBufferedEndRef = useRef<number>(0);
   const hasPlayedRef = useRef<boolean>(false);
 
   const [mode, setMode] = useState<PlayerMode>('loading');
@@ -88,21 +165,40 @@ export function VoyagePlayer({
   const [selectedFileUrl, setSelectedFileUrl] = useState<string>('');
   const [manualIframe, setManualIframe] = useState(false);
   const [fallbackReason, setFallbackReason] = useState<string | null>(null);
+  const [showEmbedPrompt, setShowEmbedPrompt] = useState(false);
+  const [started, setStarted] = useState(false);
+  const [stalled, setStalled] = useState(false);
   const [retryNonce, setRetryNonce] = useState(0);
+  const [bezel, setBezel] = useState<{ kind: 'play' | 'pause'; nonce: number } | null>(null);
+  const bezelNonceRef = useRef(0);
+
+  const triggerBezel = useCallback((kind: 'play' | 'pause') => {
+    bezelNonceRef.current += 1;
+    setBezel({ kind, nonce: bezelNonceRef.current });
+  }, []);
 
   const clearStallTimer = useCallback(() => {
     if (stallTimerRef.current !== null) {
       clearTimeout(stallTimerRef.current);
       stallTimerRef.current = null;
     }
+    if (stallPromptTimerRef.current !== null) {
+      clearTimeout(stallPromptTimerRef.current);
+      stallPromptTimerRef.current = null;
+    }
+    setShowEmbedPrompt(false);
   }, []);
 
   // Reset manual iframe override when picking a different video.
   useEffect(() => {
     clearStallTimer();
     hasPlayedRef.current = false;
+    lastBufferedEndRef.current = 0;
     setManualIframe(false);
     setFallbackReason(null);
+    setStarted(false);
+    setStalled(false);
+    setBezel(null);
     resumeTimeRef.current = null;
     resumePlayingRef.current = false;
   }, [video.id, clearStallTimer]);
@@ -121,6 +217,8 @@ export function VoyagePlayer({
     setMode('loading');
     setStreams(null);
     setSelectedFileUrl('');
+    setStarted(false);
+    setStalled(false);
 
     (async () => {
       const resolved = await resolveVideoStreams(activeInstance, video.id, {
@@ -231,25 +329,73 @@ export function VoyagePlayer({
         }
       }
       setFallbackReason(reason);
+      setStalled(false);
       setMode('iframe');
     },
     [mode, streams, capturePlaybackState, clearStallTimer],
   );
 
   const armStallWatchdog = useCallback(
-    (reason: string) => {
+    (kind: 'initial' | 'stall') => {
       if (mode !== 'hls' && mode !== 'progressive') return;
+      if (typeof document !== 'undefined' && document.hidden) return;
+      if (kind === 'stall' && playerRef.current?.paused) return;
       if (stallTimerRef.current !== null) return;
+
+      const timeoutMs = kind === 'initial' ? INITIAL_LOAD_TIMEOUT_MS : STALL_FALLBACK_TIMEOUT_MS;
+      const reason =
+        kind === 'initial' ? 'Slow loading (>10s)' : 'Slow buffering (>15s)';
+
+      if (kind === 'stall') {
+        stallPromptTimerRef.current = setTimeout(() => {
+          stallPromptTimerRef.current = null;
+          setShowEmbedPrompt(true);
+        }, STALL_PROMPT_MS);
+      }
+
       stallTimerRef.current = setTimeout(() => {
         stallTimerRef.current = null;
+        if (stallPromptTimerRef.current !== null) {
+          clearTimeout(stallPromptTimerRef.current);
+          stallPromptTimerRef.current = null;
+        }
+        setShowEmbedPrompt(false);
         triggerFallback(reason);
-      }, BUFFER_FALLBACK_TIMEOUT_MS);
+      }, timeoutMs);
     },
     [mode, triggerFallback],
   );
 
+  const handleProgress = useCallback(() => {
+    const buffered = playerRef.current?.state.buffered;
+    if (!buffered || buffered.length === 0) return;
+    let total = 0;
+    for (let i = 0; i < buffered.length; i++) {
+      total += buffered.end(i) - buffered.start(i);
+    }
+    if (total > lastBufferedEndRef.current) {
+      lastBufferedEndRef.current = total;
+      if (stallTimerRef.current !== null) {
+        const wasStall = hasPlayedRef.current;
+        clearStallTimer();
+        armStallWatchdog(wasStall ? 'stall' : 'initial');
+      }
+    }
+  }, [clearStallTimer, armStallWatchdog]);
+
+  // Clear stall timers when tab is hidden.
+  useEffect(() => {
+    const onVisibilityChange = () => {
+      if (document.hidden) clearStallTimer();
+    };
+    document.addEventListener('visibilitychange', onVisibilityChange);
+    return () => document.removeEventListener('visibilitychange', onVisibilityChange);
+  }, [clearStallTimer]);
+
   const handleCanPlay = useCallback(() => {
     clearStallTimer();
+    setStarted(true);
+    setStalled(false);
     const player = playerRef.current;
     if (!player) return;
     if (resumeTimeRef.current !== null) {
@@ -266,6 +412,7 @@ export function VoyagePlayer({
   }, [clearStallTimer]);
 
   const handleError = useCallback(() => {
+    setStalled(false);
     triggerFallback('Direct playback failed');
   }, [triggerFallback]);
 
@@ -276,7 +423,8 @@ export function VoyagePlayer({
       return;
     }
     hasPlayedRef.current = false;
-    armStallWatchdog('Slow loading (>3.5s)');
+    lastBufferedEndRef.current = 0;
+    armStallWatchdog('initial');
     return () => clearStallTimer();
   }, [mode, selectedFileUrl, activeInstance, armStallWatchdog, clearStallTimer]);
 
@@ -367,14 +515,7 @@ export function VoyagePlayer({
   return (
     <div>
       <div className="voyage-player-wrap">
-        {mode === 'loading' ? (
-          <div className="voyage-player-loading" aria-label="Loading player">
-            {video.thumbnailUrl && (
-              <img src={video.thumbnailUrl} alt={video.title} referrerPolicy="no-referrer" />
-            )}
-            <div className="voyage-player-spinner" />
-          </div>
-        ) : mode === 'iframe' || !currentSrc ? (
+        {mode === 'iframe' ? (
           <iframe
             key={`iframe:${activeInstance}:${video.id}:${seekRequest?.nonce ?? 0}`}
             src={iframeSrc}
@@ -383,21 +524,36 @@ export function VoyagePlayer({
             sandbox="allow-same-origin allow-scripts allow-popups allow-forms"
           />
         ) : (
-          <MediaPlayer
-            ref={playerRef}
-            title={video.title}
-            src={currentSrc}
-            playsInline
-            load="eager"
-            onCanPlay={handleCanPlay}
-            onPlaying={() => {
-              hasPlayedRef.current = true;
-              clearStallTimer();
-            }}
-            onPause={clearStallTimer}
-            onWaiting={() => {
-              armStallWatchdog('Slow buffering (>3.5s)');
-            }}
+          currentSrc && (
+            <MediaPlayer
+              ref={playerRef}
+              title={video.title}
+              src={currentSrc}
+              playsInline
+              load="eager"
+              onCanPlay={handleCanPlay}
+              onPlay={() => {
+                triggerBezel('play');
+              }}
+              onPlaying={() => {
+                hasPlayedRef.current = true;
+                setStalled(false);
+                clearStallTimer();
+              }}
+              onPause={() => {
+                clearStallTimer();
+                setStalled(false);
+                if (hasPlayedRef.current) triggerBezel('pause');
+              }}
+              onWaiting={() => {
+                setStalled(true);
+                armStallWatchdog(hasPlayedRef.current ? 'stall' : 'initial');
+              }}
+              onSeeked={() => {
+                setStalled(false);
+                clearStallTimer();
+              }}
+            onProgress={handleProgress}
             onError={handleError}
             onTimeUpdate={(detail) => {
               clearStallTimer();
@@ -439,6 +595,7 @@ export function VoyagePlayer({
             </MediaProvider>
 
             <DefaultVideoLayout
+              noGestures
               icons={defaultLayoutIcons}
               thumbnails={thumbnailsStoryboard}
               slots={{
@@ -488,7 +645,81 @@ export function VoyagePlayer({
                   ) : undefined,
               }}
             />
+
+            <div
+              className="voyage-player-hitarea"
+              onClick={(e) => {
+                if (e.button !== 0) return;
+                e.stopPropagation();
+                const player = playerRef.current;
+                if (!player) return;
+                if (player.state.paused) {
+                  void player.play().catch(() => {
+                    // Ignore aborted play() when paused quickly or blocked by autoplay policy
+                  });
+                } else {
+                  player.pause();
+                }
+              }}
+              onDoubleClick={(e) => {
+                e.stopPropagation();
+                const player = playerRef.current;
+                if (!player) return;
+                setBezel(null);
+                if (player.state.fullscreen) {
+                  void player.exitFullscreen().catch(() => {});
+                } else {
+                  void player.enterFullscreen().catch(() => {});
+                }
+              }}
+            />
+
+            {showEmbedPrompt && (
+              <div className="voyage-player-stall-prompt">
+                <span>Buffering slowly…</span>
+                <button
+                  type="button"
+                  onClick={() => {
+                    clearStallTimer();
+                    capturePlaybackState();
+                    setFallbackReason(null);
+                    setManualIframe(true);
+                  }}
+                >
+                  Use embedded player
+                </button>
+              </div>
+            )}
+
+            {bezel && (
+              <div
+                key={bezel.nonce}
+                className="voyage-player-bezel"
+                aria-hidden="true"
+                onAnimationEnd={() => setBezel(null)}
+              >
+                {bezel.kind === 'play' ? (
+                  <svg viewBox="0 0 24 24" width="36" height="36" fill="currentColor">
+                    <path d="M8 5.14v13.72a1 1 0 0 0 1.5.86l11-6.86a1 1 0 0 0 0-1.72l-11-6.86A1 1 0 0 0 8 5.14z" />
+                  </svg>
+                ) : (
+                  <svg viewBox="0 0 24 24" width="36" height="36" fill="currentColor">
+                    <rect x="6" y="5" width="4.5" height="14" rx="1" />
+                    <rect x="13.5" y="5" width="4.5" height="14" rx="1" />
+                  </svg>
+                )}
+              </div>
+            )}
+            {started && stalled && <VoyageLoader label="Loading…" />}
           </MediaPlayer>
+          )
+        )}
+        {mode !== 'iframe' && !started && (
+          <VoyageLoader
+            label={streams && currentSrc ? 'Loading…' : 'Fetching video…'}
+            thumbnailUrl={video.thumbnailUrl}
+            alt={video.title}
+          />
         )}
       </div>
 
