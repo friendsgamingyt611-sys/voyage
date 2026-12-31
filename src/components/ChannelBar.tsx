@@ -208,16 +208,28 @@ export function ChannelBar({
       </div>
 
       <div className="channel-actions">
-        <div
+        <a
           className="like-pill"
-          title={video.likes !== null ? `${video.likes.toLocaleString()} likes` : 'Likes unavailable'}
-          aria-label={video.likes !== null ? `${video.likes.toLocaleString()} likes` : 'Likes unavailable'}
+          href={video.videoUrl}
+          target="_blank"
+          rel="noopener noreferrer"
+          title={
+            video.likes !== null
+              ? `${video.likes.toLocaleString()} likes — open on ${video.instance}`
+              : `Open on ${video.instance}`
+          }
+          aria-label={
+            video.likes !== null
+              ? `${video.likes.toLocaleString()} likes — like at ${video.instance}`
+              : `Like at ${video.instance}`
+          }
         >
           <svg viewBox="0 0 24 24" aria-hidden="true">
             <path d="M7 11v9H4v-9zM7 11l4-7c1.5 0 2.5 1 2 3l-.5 3H19a1.5 1.5 0 0 1 1.5 1.8l-1.3 6A2 2 0 0 1 17.3 20H7" />
           </svg>
           <span>{video.likes !== null ? formatCompact(video.likes) : '—'}</span>
-        </div>
+          <span className="like-pill-host">· Like at {video.instance}</span>
+        </a>
 
         <div className="share-wrap">
           <button

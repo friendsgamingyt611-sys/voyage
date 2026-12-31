@@ -265,7 +265,7 @@ export function Header({
             <input
               type="search"
               className="search-input"
-              placeholder={backendMeta.placeholder}
+              placeholder="Search PeerTube"
               value={draft}
               onFocus={() => setFocused(true)}
               onChange={(e) => {

@@ -53,6 +53,12 @@ const SORT_OPTIONS: Array<{ value: SortOption; label: string }> = [
   { value: 'likes', label: 'Most liked' },
 ];
 
+const TYPE_OPTIONS: Array<{ value: string; label: string }> = [
+  { value: 'all', label: 'Videos & channels' },
+  { value: 'videos', label: 'Videos only' },
+  { value: 'channels', label: 'Channels only' },
+];
+
 const PAGE_SORT_OPTIONS: Array<{ value: ClientSortOption | ''; label: string }> = [
   { value: '', label: 'Page sort: Default' },
   { value: 'trending', label: 'Page sort: Trending' },
@@ -216,6 +222,29 @@ export function FilterPanel({
               })}
             </div>
           </div>
+
+          {Boolean(state.q) && (
+            <div className="filter-group">
+              <span className="filter-label">Search type</span>
+              <div className="sort-pills" role="radiogroup" aria-label="Search type">
+                {TYPE_OPTIONS.map((opt) => {
+                  const selected = (String(state.type) || 'all') === opt.value;
+                  return (
+                    <button
+                      key={opt.value}
+                      type="button"
+                      role="radio"
+                      aria-checked={selected}
+                      className={`sort-pill ${selected ? 'selected' : ''}`}
+                      onClick={() => onUpdate({ type: opt.value })}
+                    >
+                      {opt.label}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          )}
 
           <div className="filter-grid">
             <label className="filter-field">

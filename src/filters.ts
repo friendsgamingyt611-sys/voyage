@@ -44,7 +44,7 @@ export type ClientSortOption = SortOption;
 
 type Val = string | boolean;
 export type FilterKey =
-  | 'q' | 'feed' | 'sort' | 'cat' | 'lang' | 'sub' | 'inst' | 'dur' | 'date' | 'live' | 'nsfw';
+  | 'q' | 'feed' | 'sort' | 'type' | 'cat' | 'lang' | 'sub' | 'inst' | 'dur' | 'date' | 'live' | 'nsfw';
 
 interface FilterDef {
   label: string;
@@ -67,6 +67,8 @@ export const FILTERS: Record<FilterKey, FilterDef> = {
   q:    { label: 'Search',       url: 'q',    param: 'q',         def: '' },
   feed: { label: 'Feed',         url: 'feed', param: 'feed',      def: '' },
   sort: { label: 'Sort',         url: 'sort', param: 'sort',      def: '' },
+  type: { label: 'Type',         url: 'type', param: 'type',      def: 'all',
+          chip: x => (x === 'videos' ? 'Videos only' : 'Channels only') },
   cat:  { label: 'Category',     url: 'cat',  param: 'category',  def: '',
           test: (v, x) => v.category === x, chip: x => x },
   lang: { label: 'Language',     url: 'lang', param: 'language',  def: '',

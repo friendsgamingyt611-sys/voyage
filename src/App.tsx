@@ -67,6 +67,7 @@ export function App() {
     summary?: ChannelSummary | null;
   } | null>(null);
   const [matchedChannel, setMatchedChannel] = useState<ChannelSummary | null>(null);
+  const [matchedChannels, setMatchedChannels] = useState<ChannelSummary[]>([]);
   const [channelHasMore, setChannelHasMore] = useState(false);
   const [channelNextStart, setChannelNextStart] = useState(0);
   const [channelLoadingMore, setChannelLoadingMore] = useState(false);
@@ -101,6 +102,7 @@ export function App() {
     setWarnings([]);
     setMatchNotice(null);
     setMatchedChannel(null);
+    setMatchedChannels([]);
     setChannelHasMore(false);
     setChannelNextStart(0);
     setChannelLoadingMore(false);
@@ -113,6 +115,7 @@ export function App() {
         .then((res) => {
           if (!controller.signal.aborted) {
             setMatchedChannel(res.channels[0] ?? null);
+            setMatchedChannels(res.channels);
             setChannelHasMore(res.hasMore && res.channels.length === 0);
             setChannelNextStart(res.nextStart);
           }
@@ -120,6 +123,7 @@ export function App() {
         .catch(() => {
           if (!controller.signal.aborted) {
             setMatchedChannel(null);
+            setMatchedChannels([]);
             setChannelHasMore(false);
           }
         });
@@ -270,9 +274,14 @@ export function App() {
     setChannelLoadingMore(true);
     searchChannels(rawQuery, settings, { startOffset: channelNextStart, maxBatches: 2 })
       .then((res) => {
-        if (res.channels[0]) {
-          setMatchedChannel(res.channels[0]);
-          setChannelHasMore(false);
+        if (res.channels.length > 0) {
+          setMatchedChannel((prev) => prev ?? res.channels[0]);
+          setMatchedChannels((prev) => {
+            const seen = new Set(prev.map((c) => `${c.host}:${c.handle}`));
+            return [...prev, ...res.channels.filter((c) => !seen.has(`${c.host}:${c.handle}`))];
+          });
+          setChannelHasMore(res.hasMore);
+          setChannelNextStart(res.nextStart);
         } else {
           setChannelHasMore(res.hasMore);
           setChannelNextStart(res.nextStart);
@@ -447,32 +456,50 @@ export function App() {
                 onReset={reset}
               />
 
-              {!loading && matchedChannel && (
-                <ChannelResultCard
-                  channel={matchedChannel}
-                  onOpenChannel={(ch) =>
-                    setSelectedChannel({
-                      ref: { host: ch.host, handle: ch.handle, displayName: ch.displayName },
-                      summary: ch,
-                    })
-                  }
-                />
-              )}
+              {(() => {
+                const searchType = state.q ? String(state.type || 'all') : 'all';
+                const showChannels = searchType === 'all' || searchType === 'channels';
+                const showVideos = searchType === 'all' || searchType === 'videos';
+                const visibleChannels =
+                  searchType === 'channels'
+                    ? matchedChannels
+                    : matchedChannel
+                      ? [matchedChannel]
+                      : [];
 
-              {!loading && !matchedChannel && channelHasMore && (
-                <div style={{ marginBottom: 14 }}>
-                  <button
-                    type="button"
-                    className="settings-small-btn"
-                    onClick={handleSearchMoreChannels}
-                    disabled={channelLoadingMore}
-                  >
-                    {channelLoadingMore ? 'Searching channels...' : 'Search more channels'}
-                  </button>
-                </div>
-              )}
+                return (
+                  <>
+                    {!loading && showChannels && visibleChannels.map((ch) => (
+                      <ChannelResultCard
+                        key={`${ch.host}:${ch.handle}`}
+                        channel={ch}
+                        onOpenChannel={(c) =>
+                          setSelectedChannel({
+                            ref: { host: c.host, handle: c.handle, displayName: c.displayName },
+                            summary: c,
+                          })
+                        }
+                      />
+                    ))}
 
-              {loading ? (
+                    {!loading && showChannels && visibleChannels.length === 0 && channelHasMore && (
+                      <div style={{ marginBottom: 14 }}>
+                        <button
+                          type="button"
+                          className="settings-small-btn"
+                          onClick={handleSearchMoreChannels}
+                          disabled={channelLoadingMore}
+                        >
+                          {channelLoadingMore ? 'Searching channels...' : 'Search more channels'}
+                        </button>
+                      </div>
+                    )}
+
+                    {!loading && searchType === 'channels' && visibleChannels.length === 0 && !channelHasMore && (
+                      <div className="status-msg">No channels matched your search.</div>
+                    )}
+
+                    {showVideos && (loading ? (
                 <div className="video-grid" aria-label="Loading videos">
                   {Array.from({ length: 12 }).map((_, i) => (
                     <div key={i} className="skeleton-card" aria-hidden="true">
@@ -619,7 +646,10 @@ export function App() {
                     </div>
                   )}
                 </>
-              )}
+              ))}
+                  </>
+                );
+              })()}
             </>
           )}
         </main>
