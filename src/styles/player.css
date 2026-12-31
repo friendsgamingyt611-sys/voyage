@@ -9,16 +9,79 @@
   border: 1px solid var(--border);
 }
 
+.voyage-player-wrap [data-media-player],
 .voyage-player-wrap .vds-media-player,
 .voyage-player-wrap media-player {
   width: 100%;
   height: 100%;
   --video-brand: var(--accent);
   --video-focus-ring-color: var(--accent);
+  --media-menu-bg: rgb(16 16 16 / 0.72);
+  --media-menu-border-radius: 15px;
+  --media-menu-section-border-radius: 10px;
+  --media-menu-item-border-radius: 10px;
+  --media-menu-top-bar-bg: transparent;
+  --media-menu-section-bg: rgb(255 255 255 / 0.06);
   --video-border-radius: 0px;
   --video-border: none;
   --video-controls-color: #ffffff;
   --video-font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+}
+
+.voyage-player-wrap .vds-time-slider {
+  --media-slider-track-fill-bg: var(--accent);
+  --media-slider-thumb-bg: var(--accent);
+  --media-slider-thumb-border: 1px solid var(--accent);
+}
+
+.voyage-player-wrap .vds-volume-slider {
+  --media-slider-track-fill-bg: #ffffff;
+  --media-slider-thumb-bg: #ffffff;
+  --media-slider-thumb-border: 1px solid #cacaca;
+}
+
+.voyage-player-wrap .vds-menu-item[aria-expanded='true'] {
+  background-color: transparent;
+  backdrop-filter: none;
+  border-bottom: 1px solid rgb(255 255 255 / 0.14);
+  flex-shrink: 0;
+}
+
+.voyage-player-wrap .vds-menu-items[data-root]:has(.vds-menu-item[aria-expanded='true']) {
+  height: auto;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  top: auto !important;
+  bottom: calc(100% + var(--media-menu-y-offset, 26px)) !important;
+}
+
+.voyage-player-wrap .vds-menu-items[data-submenu] {
+  justify-content: flex-start;
+  overflow-y: auto;
+  flex: 0 1 auto;
+  min-height: 0;
+}
+
+.voyage-player-wrap .vds-menu-checkbox[aria-checked='true'] {
+  background-color: var(--accent);
+}
+
+.voyage-player-wrap .vds-chapters-radio-group {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.voyage-player-wrap .vds-chapter-radio {
+  border-radius: 10px;
+  border-bottom: 0;
+  overflow: hidden;
+}
+
+.voyage-player-wrap .vds-chapters-radio-group .vds-thumbnail {
+  border-radius: 6px;
+  overflow: hidden;
 }
 
 .voyage-player-wrap iframe {
