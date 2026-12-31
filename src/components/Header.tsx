@@ -182,8 +182,25 @@ export function Header({
             </svg>
           </button>
         )}
-        <button type="button" className="brand-btn" onClick={onGoHome}>
-          Voyage
+        <button type="button" className="brand-btn" onClick={onGoHome} aria-label="Voyage home">
+          <svg
+            className="brand-mark"
+            width="30"
+            height="30"
+            viewBox="0 0 48 48"
+            fill="none"
+            strokeWidth="5"
+            strokeLinecap="round"
+            aria-hidden="true"
+          >
+            <path d="M11 9L39 24" stroke="var(--logo-blue)" />
+            <path d="M39 24L11 39" stroke="var(--logo-orange)" />
+            <path d="M11 39V9" stroke="var(--logo-edge)" />
+            <circle cx="11" cy="9" r="7" fill="var(--logo-blue)" />
+            <circle cx="11" cy="39" r="7" fill="var(--logo-neutral)" />
+            <circle cx="39" cy="24" r="7" fill="var(--logo-orange)" />
+          </svg>
+          <span className="brand-wordmark">Voyage</span>
         </button>
       </div>
 

@@ -17,6 +17,10 @@ npm run dev
 npm run build
 ```
 
+## Documentation
+
+- [Brand & Logo Catalog](./docs/branding.md)
+
 ## License
 
 GNU Affero General Public License v3.0 or later (`AGPL-3.0-or-later`). See [`LICENSE`](./LICENSE).
