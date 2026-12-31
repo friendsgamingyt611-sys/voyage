@@ -1,5 +1,10 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
+  searchChannels,
+  type ChannelRef,
+  type ChannelSummary,
+} from './api/channels';
+import {
   clearSearchCache,
   getActiveCapabilities,
   isLikelyUrl,
@@ -13,6 +18,8 @@ import { Header } from './components/Header';
 import { Sidebar } from './components/Sidebar';
 import { VideoCard } from './components/VideoCard';
 import { WatchView } from './components/WatchView';
+import { ChannelResultCard } from './components/ChannelResultCard';
+import { ChannelView } from './components/ChannelView';
 import { FilterPanel } from './components/FilterPanel';
 import { SettingsPage } from './components/SettingsPage';
 import {
@@ -55,6 +62,14 @@ export function App() {
   const [total, setTotal] = useState(0);
   const [hasMore, setHasMore] = useState(false);
   const [selectedVideo, setSelectedVideo] = useState<VideoItem | null>(null);
+  const [selectedChannel, setSelectedChannel] = useState<{
+    ref: ChannelRef;
+    summary?: ChannelSummary | null;
+  } | null>(null);
+  const [matchedChannel, setMatchedChannel] = useState<ChannelSummary | null>(null);
+  const [channelHasMore, setChannelHasMore] = useState(false);
+  const [channelNextStart, setChannelNextStart] = useState(0);
+  const [channelLoadingMore, setChannelLoadingMore] = useState(false);
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [loading, setLoading] = useState(false);
   const [loadingMore, setLoadingMore] = useState(false);
@@ -85,10 +100,30 @@ export function App() {
     setError(null);
     setWarnings([]);
     setMatchNotice(null);
+    setMatchedChannel(null);
+    setChannelHasMore(false);
+    setChannelNextStart(0);
+    setChannelLoadingMore(false);
     setPageSort('');
     setClearedByUser(false);
 
     const rawQuery = (searchQuery.q ?? '').trim();
+    if (rawQuery && !isLikelyUrl(rawQuery)) {
+      searchChannels(rawQuery, settings, { signal: controller.signal })
+        .then((res) => {
+          if (!controller.signal.aborted) {
+            setMatchedChannel(res.channels[0] ?? null);
+            setChannelHasMore(res.hasMore && res.channels.length === 0);
+            setChannelNextStart(res.nextStart);
+          }
+        })
+        .catch(() => {
+          if (!controller.signal.aborted) {
+            setMatchedChannel(null);
+            setChannelHasMore(false);
+          }
+        });
+    }
     const run = async () => {
       if (rawQuery && isLikelyUrl(rawQuery)) {
         const parsed = parsePeerTubeVideoUrl(rawQuery);
@@ -229,13 +264,37 @@ export function App() {
     [videos],
   );
 
+  const handleSearchMoreChannels = () => {
+    const rawQuery = (searchQuery.q ?? '').trim();
+    if (!rawQuery || channelLoadingMore) return;
+    setChannelLoadingMore(true);
+    searchChannels(rawQuery, settings, { startOffset: channelNextStart, maxBatches: 2 })
+      .then((res) => {
+        if (res.channels[0]) {
+          setMatchedChannel(res.channels[0]);
+          setChannelHasMore(false);
+        } else {
+          setChannelHasMore(res.hasMore);
+          setChannelNextStart(res.nextStart);
+        }
+      })
+      .catch(() => {
+        setChannelHasMore(false);
+      })
+      .finally(() => {
+        setChannelLoadingMore(false);
+      });
+  };
+
   const handleSearch = (nextQuery: string) => {
     setSelectedVideo(null);
+    setSelectedChannel(null);
     update({ q: nextQuery }, true);
   };
 
   const handleGoHome = () => {
     setSelectedVideo(null);
+    setSelectedChannel(null);
     update({ q: '', feed: '' }, false);
     reset();
   };
@@ -285,14 +344,17 @@ export function App() {
           onHome={handleGoHome}
           onLatest={() => {
             setSelectedVideo(null);
+            setSelectedChannel(null);
             update({ q: '', feed: 'latest', cat: '', sort: '' });
           }}
           onAllVideos={() => {
             setSelectedVideo(null);
+            setSelectedChannel(null);
             update({ q: '', feed: 'all', cat: '', sort: '', lang: '' });
           }}
           onSelectCategory={(cat) => {
             setSelectedVideo(null);
+            setSelectedChannel(null);
             update({ q: '', cat, feed: '', sort: '' });
           }}
         />
@@ -356,8 +418,19 @@ export function App() {
               related={filteredVideos}
               settings={settings}
               onSelectVideo={setSelectedVideo}
+              onOpenChannel={(ref) => {
+                setSelectedVideo(null);
+                setSelectedChannel({ ref });
+              }}
               onTagSearch={handleSearch}
               onBack={() => setSelectedVideo(null)}
+            />
+          ) : selectedChannel ? (
+            <ChannelView
+              channelRef={selectedChannel.ref}
+              initialChannel={selectedChannel.summary ?? null}
+              onSelectVideo={(v) => setSelectedVideo(v)}
+              onBack={() => setSelectedChannel(null)}
             />
           ) : (
             <>
@@ -373,6 +446,31 @@ export function App() {
                 onClear={clear}
                 onReset={reset}
               />
+
+              {!loading && matchedChannel && (
+                <ChannelResultCard
+                  channel={matchedChannel}
+                  onOpenChannel={(ch) =>
+                    setSelectedChannel({
+                      ref: { host: ch.host, handle: ch.handle, displayName: ch.displayName },
+                      summary: ch,
+                    })
+                  }
+                />
+              )}
+
+              {!loading && !matchedChannel && channelHasMore && (
+                <div style={{ marginBottom: 14 }}>
+                  <button
+                    type="button"
+                    className="settings-small-btn"
+                    onClick={handleSearchMoreChannels}
+                    disabled={channelLoadingMore}
+                  >
+                    {channelLoadingMore ? 'Searching channels...' : 'Search more channels'}
+                  </button>
+                </div>
+              )}
 
               {loading ? (
                 <div className="video-grid" aria-label="Loading videos">

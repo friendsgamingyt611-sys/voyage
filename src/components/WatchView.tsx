@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
+import type { ChannelRef } from '../api/channels';
 import {
   formatDuration,
   formatInstancesLabel,
@@ -17,6 +18,7 @@ interface WatchViewProps {
   related: VideoItem[];
   settings: VoyageSettings;
   onSelectVideo: (video: VideoItem) => void;
+  onOpenChannel?: (channel: ChannelRef) => void;
   onTagSearch: (tag: string) => void;
   onBack: () => void;
 }
@@ -26,6 +28,7 @@ export function WatchView({
   related,
   settings,
   onSelectVideo,
+  onOpenChannel,
   onTagSearch,
   onBack,
 }: WatchViewProps) {
@@ -109,6 +112,7 @@ export function WatchView({
           <ChannelBar
             video={displayVideo}
             currentTimeSeconds={currentTimeSeconds}
+            onOpenChannel={onOpenChannel}
           />
 
           <DescriptionBox

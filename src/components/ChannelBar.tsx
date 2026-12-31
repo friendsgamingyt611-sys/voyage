@@ -1,10 +1,12 @@
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
+import type { ChannelRef } from '../api/channels';
 import { getEmbedUrl, type VideoItem } from '../api/voyageClient';
 import { useChannel } from '../hooks/useChannel';
 
 interface ChannelBarProps {
   video: VideoItem;
   currentTimeSeconds?: number;
+  onOpenChannel?: (channel: ChannelRef) => void;
 }
 
 const MUTED_PALETTE = [
@@ -42,6 +44,7 @@ function formatCompact(n: number): string {
 export function ChannelBar({
   video,
   currentTimeSeconds = 0,
+  onOpenChannel,
 }: ChannelBarProps) {
   const { avatarUrl, followersCount, status } = useChannel(
     video.instance,
@@ -118,10 +121,36 @@ export function ChannelBar({
 
   const canWebShare = typeof navigator !== 'undefined' && typeof navigator.share === 'function';
 
+  const openChannel = onOpenChannel
+    ? () =>
+        onOpenChannel({
+          host: video.instance,
+          handle: video.channelHandle,
+          displayName: video.channel,
+        })
+    : undefined;
+
   return (
     <div className="channel-bar">
       <div className="channel-left">
-        <div className="channel-avatar" aria-hidden="true">
+        <div
+          className="channel-avatar"
+          aria-hidden={!openChannel}
+          role={openChannel ? 'button' : undefined}
+          tabIndex={openChannel ? 0 : undefined}
+          style={openChannel ? { cursor: 'pointer' } : undefined}
+          onClick={openChannel}
+          onKeyDown={
+            openChannel
+              ? (e) => {
+                  if (e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault();
+                    openChannel();
+                  }
+                }
+              : undefined
+          }
+        >
           {status === 'loading' ? (
             <span className="avatar-skeleton" />
           ) : avatarUrl && !avatarError ? (
@@ -143,7 +172,24 @@ export function ChannelBar({
         </div>
 
         <div className="channel-text">
-          <div className="channel-name" title={video.channel}>
+          <div
+            className="channel-name"
+            title={video.channel}
+            role={openChannel ? 'button' : undefined}
+            tabIndex={openChannel ? 0 : undefined}
+            style={openChannel ? { cursor: 'pointer' } : undefined}
+            onClick={openChannel}
+            onKeyDown={
+              openChannel
+                ? (e) => {
+                    if (e.key === 'Enter' || e.key === ' ') {
+                      e.preventDefault();
+                      openChannel();
+                    }
+                  }
+                : undefined
+            }
+          >
             {video.channel}
           </div>
           <div className="channel-sub">
