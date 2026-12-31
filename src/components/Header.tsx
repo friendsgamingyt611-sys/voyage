@@ -167,18 +167,18 @@ export function Header({
             title={sidebarOpen ? 'Collapse sidebar' : 'Expand sidebar'}
           >
             <svg
-              width="18"
-              height="18"
+              width="22"
+              height="22"
               viewBox="0 0 24 24"
               fill="none"
               stroke="currentColor"
-              strokeWidth="2.4"
+              strokeWidth="3"
               strokeLinecap="round"
-              strokeLinejoin="round"
               aria-hidden="true"
-              className={`sidebar-chevron ${sidebarOpen ? '' : 'rotated'}`}
             >
-              <path d="M15 18l-6-6 6-6" />
+              <path d="M3.5 5h17" />
+              <path d="M3.5 12h17" />
+              <path d="M3.5 19h17" />
             </svg>
           </button>
         )}

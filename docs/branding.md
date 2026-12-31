@@ -14,10 +14,10 @@ Voyage uses a three-node play triangle mark paired with the **Inter** wordmark.
 
 | Element | Dark surface | Light surface |
 | --- | --- | --- |
-| Top node & top edge | `#8fa8d6` | `#4a6494` |
-| Play tip node & lower-right edge | `#f28c45` | `#d96b27` |
+| Top node & top edge | `#8fa8d6` | `#3f66a8` |
+| Play tip node & lower-right edge | `#f28c45` | `#e0661f` |
 | Left vertical edge | `#d5dbe8` | `#4e5666` |
-| Bottom node & wordmark | `#ffffff` | `#111111` |
+| Bottom node & wordmark | `#ffffff` | `#1a1a1a` |
 
 ## Typography
 
