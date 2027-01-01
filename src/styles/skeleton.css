@@ -925,6 +925,24 @@ body::before {
   background: var(--surface);
 }
 
+.cc-badge {
+  display: inline-block;
+  margin-left: 8px;
+  padding: 3px 7px;
+  border-radius: 4px;
+  background: #2f3547;
+  color: #dbe4ff;
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1.1;
+  vertical-align: middle;
+}
+
+:root[data-mode='light'] .cc-badge {
+  background: #dde5f7;
+  color: #1f3a6b;
+}
+
 .skeleton-card {
   display: flex;
   flex-direction: column;

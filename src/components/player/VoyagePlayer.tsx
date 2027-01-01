@@ -170,6 +170,7 @@ export function VoyagePlayer({
   const [stalled, setStalled] = useState(false);
   const [retryNonce, setRetryNonce] = useState(0);
   const [bezel, setBezel] = useState<{ kind: 'play' | 'pause'; nonce: number } | null>(null);
+  const [speed, setSpeed] = useState(0);
   const bezelNonceRef = useRef(0);
 
   const triggerBezel = useCallback((kind: 'play' | 'pause') => {
@@ -199,6 +200,7 @@ export function VoyagePlayer({
     setStarted(false);
     setStalled(false);
     setBezel(null);
+    setSpeed(0);
     resumeTimeRef.current = null;
     resumePlayingRef.current = false;
   }, [video.id, clearStallTimer]);
@@ -554,8 +556,21 @@ export function VoyagePlayer({
                 clearStallTimer();
               }}
             onProgress={handleProgress}
-            onError={handleError}
-            onTimeUpdate={(detail) => {
+              onError={handleError}
+              onHlsInstance={(hls) => {
+                type FragLoadedData = {
+                  frag: { stats: { loaded: number; loading: { start: number; end: number } } };
+                };
+                const hlsAny = hls as unknown as {
+                  on: (event: string, cb: (_: unknown, data: FragLoadedData) => void) => void;
+                };
+                hlsAny.on('hlsFragLoaded', (_, { frag }) => {
+                  const { loaded, loading } = frag.stats;
+                  const secs = (loading.end - loading.start) / 1000;
+                  if (secs > 0) setSpeed(loaded / secs);
+                });
+              }}
+              onTimeUpdate={(detail) => {
               clearStallTimer();
               const sec = Math.floor(detail.currentTime);
               if (sec !== lastReportedTimeRef.current) {
@@ -711,6 +726,13 @@ export function VoyagePlayer({
               </div>
             )}
             {started && stalled && <VoyageLoader label="Loading…" />}
+            <div className="voyage-hud">
+              <span>
+                {activeInstance}
+                {mode === 'hls' ? ' · HLS' : activeFile ? ` · ${activeFile.label}` : ''}
+              </span>
+              {speed > 0 && <span>↓ {(speed / 1e6).toFixed(1)} MB/s</span>}
+            </div>
           </MediaPlayer>
           )
         )}
@@ -747,9 +769,7 @@ export function VoyagePlayer({
       ) : (
         <div className="voyage-player-footer-bar">
           <span>
-            {activeInstance}
-            {mode === 'hls' ? ' · HLS' : activeFile ? ` · ${activeFile.label}` : ''}
-            {instances.length >= 2 ? ` · ${instances.length} instances in Settings` : ''}
+            {instances.length >= 2 ? `${instances.length} instances in Settings` : ''}
           </span>
           <button
             type="button"

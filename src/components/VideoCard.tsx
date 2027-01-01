@@ -1,4 +1,5 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { hasCaptions } from '../api/captions';
 import {
   formatDuration,
   formatInstancesLabel,
@@ -20,7 +21,9 @@ const dateFmt = new Intl.DateTimeFormat(undefined, {
 });
 
 export function VideoCard({ video, onSelect }: VideoCardProps) {
+  const cardRef = useRef<HTMLElement>(null);
   const [imgError, setImgError] = useState(false);
+  const [ccAvailable, setCcAvailable] = useState(false);
   const [liveState, setLiveState] = useState<number | null>(() => {
     if (!video.isLive) return null;
     const key = `${video.instance}:${video.id}`;
@@ -60,6 +63,27 @@ export function VideoCard({ video, onSelect }: VideoCardProps) {
     return () => controller.abort();
   }, [video.isLive, video.instance, video.id]);
 
+  useEffect(() => {
+    setCcAvailable(false);
+    const el = cardRef.current;
+    if (!el || typeof IntersectionObserver === 'undefined') return;
+
+    let cancelled = false;
+    const observer = new IntersectionObserver((entries) => {
+      if (!entries.some((entry) => entry.isIntersecting)) return;
+      observer.disconnect();
+      hasCaptions(video.instance, video.id).then((ok) => {
+        if (!cancelled) setCcAvailable(ok);
+      });
+    });
+
+    observer.observe(el);
+    return () => {
+      cancelled = true;
+      observer.disconnect();
+    };
+  }, [video.instance, video.id]);
+
   let badgeText = formatDuration(video.durationSeconds);
   let isOnAir = false;
   if (video.isLive) {
@@ -74,7 +98,7 @@ export function VideoCard({ video, onSelect }: VideoCardProps) {
   }
 
   return (
-    <article className="video-card" onClick={() => onSelect(video)}>
+    <article ref={cardRef} className="video-card" onClick={() => onSelect(video)}>
       <div className="thumb-wrap">
         {!imgError && video.thumbnailUrl ? (
           <img
@@ -101,6 +125,11 @@ export function VideoCard({ video, onSelect }: VideoCardProps) {
           <span className="instance-tag" title={instanceLabel.title}>
             {instanceLabel.text}
           </span>
+          {ccAvailable && (
+            <span className="cc-badge" title="Captions available">
+              CC
+            </span>
+          )}
           {typeof video.relevanceScore === 'number' && (
             <span
               className="relevance-badge"
