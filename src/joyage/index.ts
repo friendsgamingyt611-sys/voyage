@@ -72,7 +72,10 @@ function normalizeInstance(raw: JoyageInstance | (() => void) | void): JoyageIns
   return raw ?? {};
 }
 
-export async function showJoyage(logoEl: HTMLElement): Promise<(() => void) | null> {
+export async function showJoyage(
+  logoEl: HTMLElement,
+  signal?: AbortSignal,
+): Promise<(() => void) | null> {
   const now = new Date();
   const entry = resolveJoyage(now);
   if (!entry) return null;
@@ -84,6 +87,7 @@ export async function showJoyage(logoEl: HTMLElement): Promise<(() => void) | nu
       : (entry.unlockAfterClicks ?? 0);
 
   let mod = await entry.load();
+  if (signal?.aborted) return null;
   let open = false;
   let unlocked = requiredClicks <= 0;
   let taps = 0;
@@ -134,11 +138,11 @@ export async function showJoyage(logoEl: HTMLElement): Promise<(() => void) | nu
     const delay = targetTime.getTime() - Date.now();
     if (delay > 0) {
       unlockTimer = window.setTimeout(async () => {
-        if (disposed) return;
+        if (disposed || signal?.aborted) return;
         if (entry.next) {
           instance.cleanup?.();
           mod = await entry.next();
-          if (disposed) return;
+          if (disposed || signal?.aborted) return;
           unlocked = true;
           open = true;
           autoTriggered = true;

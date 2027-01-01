@@ -18,21 +18,27 @@
   height: 34px;
   padding: 0 14px;
   border-radius: 999px;
-  border: 1px solid var(--border);
-  background: var(--surface);
+  border: 0;
+  background: var(--surface-hover);
   color: var(--text);
   font: inherit;
   font-size: 13px;
   font-weight: 500;
   cursor: pointer;
+  transition: background-color 0.15s ease;
 }
 
 .filters-trigger:hover {
-  background: var(--surface-hover);
+  background: color-mix(in srgb, var(--text) 10%, var(--surface-hover));
 }
 
 .filters-trigger.has-active {
-  border-color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 18%, var(--surface-hover));
+}
+
+.filters-trigger:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
 }
 
 .page-sort-select {
@@ -40,21 +46,22 @@
   height: 34px;
   padding: 0 12px;
   border-radius: 999px;
-  border: 1px solid var(--border);
-  background: var(--surface);
+  border: 0;
+  background: var(--surface-hover);
   color: var(--text);
   font: inherit;
   font-size: 13px;
   font-weight: 500;
   cursor: pointer;
+  transition: background-color 0.15s ease;
 }
 
 .page-sort-select:hover {
-  background: var(--surface-hover);
+  background: color-mix(in srgb, var(--text) 10%, var(--surface-hover));
 }
 
 .page-sort-select.has-active {
-  border-color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 18%, var(--surface-hover));
 }
 
 .page-sort-select:focus-visible {

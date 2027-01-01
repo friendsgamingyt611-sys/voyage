@@ -82,11 +82,11 @@ export function Header({
     const el = logoRef.current;
     if (!el || !settings.joyageEnabled) return;
 
-    let cancelled = false;
+    const controller = new AbortController();
     let cleanup: (() => void) | null = null;
-    showJoyage(el)
+    showJoyage(el, controller.signal)
       .then((fn) => {
-        if (cancelled) {
+        if (controller.signal.aborted) {
           fn?.();
         } else {
           cleanup = fn;
@@ -97,7 +97,7 @@ export function Header({
       });
 
     return () => {
-      cancelled = true;
+      controller.abort();
       cleanup?.();
     };
   }, [settings.joyageEnabled]);
